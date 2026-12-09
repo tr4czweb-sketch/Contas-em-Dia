@@ -121,7 +121,7 @@
         <div class="settings-card"><strong>Privacidade</strong><p>Este app não pede login e não conecta a bancos. As informações são armazenadas localmente neste navegador. Elas não são sincronizadas automaticamente entre aparelhos.</p></div>
         <div class="settings-card"><strong>Apagar os dados</strong><p>Apaga todos os lançamentos e pagamentos salvos neste aparelho. Faça um backup antes.</p><div class="settings-actions"><button class="danger-btn" id="clearBtn">Apagar todos os dados</button></div></div>
       </div>
-      <div class="app-footer">Contas em Dia • versão 3.1</div>
+      <div class="app-footer">Contas em Dia • versão 3.2</div>
     </section>
   </main>
   <nav class="bottom-nav" aria-label="Navegação principal">
@@ -186,6 +186,17 @@
     if(changed)save();
   }
   const recurrenceLabel=f=>({weekly:'Semanal',monthly:'Mensal',yearly:'Anual'}[f]||'');
+  function seriesInfo(entry){
+    if(!entry||!entry.seriesId)return null;
+    const root=state.entries.find(x=>x.seriesId===entry.seriesId&&!x.occurrenceDate);
+    if(!root||!['weekly','monthly','yearly'].includes(root.recurring))return null;
+    if(!root.endDate)return {root,remaining:null,next:root.nextOccurrenceDate||null};
+    let count=0,next=root.nextOccurrenceDate||null,guard=0;
+    while(next&&next<=root.endDate&&guard++<600){count++;next=addPeriod(next,root.recurring);if(next>root.endDate)next=null;}
+    if(!isPaid(entry))count++;
+    return {root,remaining:count,next:root.nextOccurrenceDate||null};
+  }
+
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const parseMoney=s=>{let v=String(s||'').trim().replace(/\s/g,'').replace(/R\$/i,'');if(v.includes(','))v=v.replace(/\./g,'').replace(',','.');const n=Number(v);return Number.isFinite(n)?Math.round(n*100)/100:NaN};
   const defaultState=()=>({entries:[]});
@@ -232,7 +243,18 @@
   }
   function openNewEntry(direction='in'){$('entryForm').reset();$('editEntryId').value='';$('entryDate').value=today();$('entryRecurring').value='none';$('entryRecurring').disabled=false;$('entryDirection').value=direction;$('entryModalTitle').textContent='Novo lançamento';$('saveEntryBtn').textContent='Salvar';updateEndDateField();document.querySelectorAll('[data-direction]').forEach(b=>b.classList.toggle('active',b.dataset.direction===direction));showModal('entryModal');setTimeout(()=>$('personName').focus(),100)}
   function editEntry(id){const e=state.entries.find(x=>x.id===id);if(!e)return;$('entryForm').reset();$('editEntryId').value=id;$('entryDirection').value=e.direction;$('personName').value=personName(e);$('entryDescription').value=e.description||'';$('entryAmount').value=String(e.amount).replace('.',',');$('entryDate').value=e.date||today();$('entryEndDate').value=e.endDate||'';$('entryRecurring').value=e.recurring||'none';$('entryRecurring').disabled=!!e.occurrenceDate;$('entryModalTitle').textContent='Editar lançamento';$('saveEntryBtn').textContent='Salvar';updateEndDateField();document.querySelectorAll('[data-direction]').forEach(b=>b.classList.toggle('active',b.dataset.direction===e.direction));closeModal('detailModal');showModal('entryModal')}
-  function openDetail(id){const e=state.entries.find(x=>x.id===id);if(!e)return;const rem=remaining(e),st=status(e),pays=e.payments||[],kind=e.direction==='in'?'Me devem':'Eu devo';$('detailContent').innerHTML=`<div class="detail-amount"><strong class="${e.direction==='in'?'amount-in':'amount-out'}">${money(rem)}</strong><span>${isPaid(e)?'Conta quitada':`Falta ${e.direction==='in'?'receber':'pagar'} de ${money(e.amount)}`}</span></div><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><strong style="font-size:14px">${esc(personName(e))}</strong><div style="font-size:11px;color:var(--muted);margin-top:4px">${esc(e.description||'Sem descrição')}</div></div><span class="status-pill ${st==='paid'?'status-paid':'status-open'}">${st==='paid'?'QUITADA':'EM ABERTO'}</span></div><div class="detail-meta"><div class="meta-box"><small>Tipo</small><strong>${kind}</strong></div><div class="meta-box"><small>Data</small><strong>${dateFmt(e.date)}</strong></div><div class="meta-box"><small>Valor inicial</small><strong>${money(e.amount)}</strong></div><div class="meta-box"><small>Já pago</small><strong>${money(paidTotal(e))}</strong></div><div class="meta-box"><small>Repetição</small><strong>${recurrenceLabel(e.recurring)||'Não se repete'}</strong></div>${e.endDate?`<div class="meta-box"><small>Período</small><strong>${dateFmt(e.date)} até ${dateFmt(e.endDate)}</strong></div>`:''}</div><div class="history-title">Pagamentos</div>${pays.length?pays.map(p=>`<div class="payment-line"><span>${dateFmt(p.date)}${p.note?' · '+esc(p.note):''}</span><span>${money(p.amount)}</span></div>`).join(''):'<div class="list-caption">Nenhum pagamento registrado.</div>'}<div class="modal-actions">${rem>0.001?'<button class="primary-btn" id="detailPay">＋ Registrar pagamento</button>':''}<button class="secondary-btn" id="detailEdit">Editar</button><button class="danger-btn" id="detailDelete">Excluir</button></div>`;$('detailEdit').addEventListener('click',()=>editEntry(id));$('detailDelete').addEventListener('click',()=>{if(confirm('Excluir esta conta e seu histórico de pagamentos?')){state.entries=state.entries.filter(x=>x.id!==id);save();closeModal('detailModal');render();notify('Conta excluída.')}});if(rem>0.001)$('detailPay').addEventListener('click',()=>openPayment(id));showModal('detailModal')}
+  function openDetail(id){
+    const e=state.entries.find(x=>x.id===id);if(!e)return;
+    const rem=remaining(e),st=status(e),pays=e.payments||[],kind=e.direction==='in'?'Me devem':'Eu devo',series=seriesInfo(e),root=series?.root||e;
+    const frequency=recurrenceLabel(root.recurring)||'Não se repete';
+    const period=root.endDate?`${dateFmt(root.date)} até ${dateFmt(root.endDate)}`:'Sem data final';
+    const installmentBox=series?`<div class="meta-box"><small>Parcelas restantes</small><strong>${series.remaining===null?'Sem limite':`${series.remaining} ${series.remaining===1?'parcela':'parcelas'}`}</strong></div>${series.next?`<div class="meta-box"><small>Próxima parcela</small><strong>${dateFmt(series.next)}</strong></div>`:''}`:'';
+    $('detailContent').innerHTML=`<div class="detail-amount"><strong class="${e.direction==='in'?'amount-in':'amount-out'}">${money(rem)}</strong><span>${isPaid(e)?'Conta quitada':`Falta ${e.direction==='in'?'receber':'pagar'} de ${money(e.amount)}`}</span></div><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><strong style="font-size:14px">${esc(personName(e))}</strong><div style="font-size:11px;color:var(--muted);margin-top:4px">${esc(e.description||'Sem descrição')}</div></div><span class="status-pill ${st==='paid'?'status-paid':'status-open'}">${st==='paid'?'QUITADA':'EM ABERTO'}</span></div><div class="detail-meta"><div class="meta-box"><small>Tipo</small><strong>${kind}</strong></div><div class="meta-box"><small>Data</small><strong>${dateFmt(e.date)}</strong></div><div class="meta-box"><small>Valor inicial</small><strong>${money(e.amount)}</strong></div><div class="meta-box"><small>Já pago</small><strong>${money(paidTotal(e))}</strong></div><div class="meta-box"><small>Repetição</small><strong>${frequency}</strong></div>${series?`<div class="meta-box"><small>Período</small><strong>${period}</strong></div>${installmentBox}`:e.endDate?`<div class="meta-box"><small>Período</small><strong>${period}</strong></div>`:''}</div><div class="history-title">Pagamentos</div>${pays.length?pays.map(p=>`<div class="payment-line"><span>${dateFmt(p.date)}${p.note?' · '+esc(p.note):''}</span><span>${money(p.amount)}</span></div>`).join(''):'<div class="list-caption">Nenhum pagamento registrado.</div>'}<div class="modal-actions">${rem>0.001?'<button class="primary-btn" id="detailPay">＋ Registrar pagamento</button>':''}<button class="secondary-btn" id="detailEdit">Editar</button><button class="danger-btn" id="detailDelete">Excluir</button></div>`;
+    $('detailEdit').addEventListener('click',()=>editEntry(id));
+    $('detailDelete').addEventListener('click',()=>{if(confirm('Excluir esta conta e seu histórico de pagamentos?')){state.entries=state.entries.filter(x=>x.id!==id);save();closeModal('detailModal');render();notify('Conta excluída.')}});
+    if(rem>0.001)$('detailPay').addEventListener('click',()=>openPayment(id));
+    showModal('detailModal');
+  }
   function openPayment(id){const e=state.entries.find(x=>x.id===id);if(!e)return;$('paymentEntryId').value=id;$('paymentRemaining').textContent=money(remaining(e));$('paymentAmount').value=String(remaining(e).toFixed(2)).replace('.',',');$('paymentDate').value=today();$('paymentNote').value='';closeModal('detailModal');showModal('paymentModal')}
   $('entryRecurring').addEventListener('change',updateEndDateField);
   $('entryDate').addEventListener('change',()=>{if($('entryRecurring').value!=='none'&&(!$('entryEndDate').value||$('entryEndDate').value<$('entryDate').value))$('entryEndDate').value=$('entryDate').value});
