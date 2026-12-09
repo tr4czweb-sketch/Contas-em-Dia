@@ -38,7 +38,7 @@
     .primary-btn{background:#3a443e;color:#f4f6f4;box-shadow:0 6px 14px #0003}
     .secondary-btn{border-color:#39423c;background:#242b26;color:#e2e8e3}
     .danger-btn{border-color:#65383c;background:#382326;color:#ff9aa0}
-    .bottom-nav{background:#151a17ed;border-color:var(--line);grid-template-columns:repeat(2,1fr)}
+    .bottom-nav{background:#151a17ed;border-color:var(--line);grid-template-columns:repeat(4,1fr)}
     .nav-btn{color:#89948d}
     .nav-btn.active{color:#e4eae5;background:#2a332d}
     .page-title p,.list-caption{color:var(--muted)}
@@ -104,9 +104,6 @@
       </div>
       <div class="section-head"><h3>Movimentações recentes</h3><button class="text-button" id="seeAll">Ver todas →</button></div>
       <div class="panel" id="recentList"></div>
-      <div class="section-head"><h3>Próximos lançamentos</h3></div>
-      <div class="list-caption">Parcelas futuras previstas pelas suas contas recorrentes. Elas ainda não entram no total em aberto.</div>
-      <div class="panel" id="futureList"></div>
       <div class="app-footer">Seus lançamentos ficam salvos neste aparelho.</div>
     </section>
     <section class="screen" id="entriesScreen">
@@ -116,6 +113,11 @@
       <div class="list-caption" id="entryCountLabel">0 lançamentos</div>
       <div class="panel" id="entriesList"></div>
     </section>
+    <section class="screen" id="futureScreen">
+      <div class="page-title"><h2>Lançamentos futuros</h2><p>Parcelas de compras com data para terminar. Contas recorrentes contínuas não aparecem aqui.</p></div>
+      <div class="list-caption">As parcelas previstas não entram no total em aberto até a data de vencimento.</div>
+      <div class="panel" id="futureList"></div>
+    </section>
     <section class="screen" id="settingsScreen">
       <div class="page-title"><h2>Dados e ajustes</h2><p>Faça uma cópia das suas anotações, se precisar.</p></div>
       <div class="panel" style="padding:0 16px">
@@ -124,12 +126,14 @@
         <div class="settings-card"><strong>Privacidade</strong><p>Este app não pede login e não conecta a bancos. As informações são armazenadas localmente neste navegador. Elas não são sincronizadas automaticamente entre aparelhos.</p></div>
         <div class="settings-card"><strong>Apagar os dados</strong><p>Apaga todos os lançamentos e pagamentos salvos neste aparelho. Faça um backup antes.</p><div class="settings-actions"><button class="danger-btn" id="clearBtn">Apagar todos os dados</button></div></div>
       </div>
-      <div class="app-footer">Contas em Dia • versão 3.3</div>
+      <div class="app-footer">Contas em Dia • versão 3.5</div>
     </section>
   </main>
   <nav class="bottom-nav" aria-label="Navegação principal">
     <button class="nav-btn active" data-screen="dashboardScreen"><span class="nav-icon">⌂</span>Resumo</button>
-    <button class="nav-btn" data-screen="entriesScreen"><span class="nav-icon">▤</span>Movimentações</button>
+    <button class="nav-btn" data-screen="entriesScreen"><span class="nav-icon">▤</span>Contas</button>
+    <button class="nav-btn" data-screen="futureScreen"><span class="nav-icon">◷</span>Futuras</button>
+    <button class="nav-btn" data-screen="settingsScreen"><span class="nav-icon">⚙</span>Ajustes</button>
   </nav>
   <button class="fab" id="fab" aria-label="Adicionar lançamento">＋</button>
 </div>
@@ -143,7 +147,7 @@
     <div class="field"><label for="entryDescription">Descrição <span style="font-weight:400;color:var(--muted)">(opcional)</span></label><input id="entryDescription" placeholder="Ex.: empréstimo, almoço…" maxlength="90"></div>
     <div class="two-fields"><div class="field"><label for="entryAmount">Valor (R$)</label><input id="entryAmount" inputmode="decimal" placeholder="0,00" required></div><div class="field"><label for="entryDate">Data inicial</label><input id="entryDate" type="date" required></div></div>
     <div class="field"><label for="entryRecurring">Repetição da conta</label><select id="entryRecurring"><option value="none">Não se repete</option><option value="weekly">Toda semana</option><option value="monthly">Todo mês</option><option value="yearly">Todo ano</option></select></div>
-    <div class="field hidden" id="entryEndDateWrap"><label for="entryEndDate">Data final</label><input id="entryEndDate" type="date"><div class="notice">A conta será repetida até esta data, inclusive. Ex.: início em março e final em agosto.</div></div>
+    <div class="field hidden" id="entryEndDateWrap"><label for="entryEndDate">Data final <span style="font-weight:400;color:var(--muted)">(opcional)</span></label><input id="entryEndDate" type="date"><div class="notice">Informe uma data para a recorrência terminar (inclusive). Deixe em branco para uma dívida recorrente sem data para acabar. Ex.: mensal até agosto ou mensal continuamente.</div></div>
     <div class="form-actions"><button type="button" class="secondary-btn" data-close="entryModal">Cancelar</button><button type="submit" class="primary-btn" id="saveEntryBtn">Salvar lançamento</button></div>
   </form>
 </div></div>
@@ -229,11 +233,14 @@
   function remaining(e){return Math.max(0,Math.round((Number(e.amount)-paidTotal(e))*100)/100)}
   function isPaid(e){return remaining(e)<=0.001}
   function status(e){return isPaid(e)?'paid':'open'}
-  function render(){renderDashboard();renderEntries()}
+  function render(){renderDashboard();renderEntries();renderFuture()}
   function renderDashboard(){const open=state.entries.filter(e=>!isPaid(e));const incoming=open.filter(e=>e.direction==='in'),outgoing=open.filter(e=>e.direction==='out');const inc=incoming.reduce((s,e)=>s+remaining(e),0),out=outgoing.reduce((s,e)=>s+remaining(e),0);$('totalReceive').textContent=money(inc);$('totalPay').textContent=money(out);$('netBalance').textContent=money(inc-out);$('receiveCount').textContent=`${incoming.length} ${incoming.length===1?'conta':'contas'} em aberto`;$('payCount').textContent=`${outgoing.length} ${outgoing.length===1?'conta':'contas'} em aberto`;
     const now=new Date();$('todayLabel').textContent=now.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}).toUpperCase();$('greeting').textContent=now.getHours()<12?'Bom dia!':now.getHours()<18?'Boa tarde!':'Boa noite!';
     const recent=[...state.entries].sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,5);$('recentList').innerHTML=recent.length?recent.map(entryHtml).join(''):emptyHtml('Nenhum lançamento ainda','Adicione uma conta para começar a acompanhar quem deve a você e quem você deve.','＋ Adicionar lançamento','data-empty-add');$('recentList').querySelectorAll('[data-entry]').forEach(el=>el.addEventListener('click',()=>openDetail(el.dataset.entry)));$('recentList').querySelectorAll('[data-empty-add]').forEach(el=>el.addEventListener('click',openNewEntry));
-    const future=[];const roots=state.entries.filter(e=>!e.occurrenceDate&&e.seriesId&&['weekly','monthly','yearly'].includes(e.recurring));
+
+  }
+  function renderFuture(){
+    const future=[];const roots=state.entries.filter(e=>!e.occurrenceDate&&e.seriesId&&e.endDate&&['weekly','monthly','yearly'].includes(e.recurring));
     for(const root of roots){let next=root.nextOccurrenceDate||addPeriod(root.date,root.recurring),guard=0;while(next&&next>today()&&(!root.endDate||next<=root.endDate)&&guard++<24){future.push({root,date:next});next=addPeriod(next,root.recurring);}}
     future.sort((a,b)=>a.date.localeCompare(b.date));const shown=future.slice(0,12);
     $('futureList').innerHTML=shown.length?shown.map(({root,date})=>{const name=personName(root),initial=(name.trim()[0]||'?').toLocaleUpperCase('pt-BR'),kind=root.direction==='in'?'amount-in':'amount-out',symbol=root.direction==='in'?'+':'−',label=root.direction==='in'?'Vai receber':'Vai pagar';return `<div class="entry-row" data-entry="${esc(root.id)}" role="button" tabindex="0"><div class="avatar">${esc(initial)}</div><div class="entry-main"><strong>${esc(name)}</strong><small>${esc(root.description||'Sem descrição')} · ${label} em ${dateFmt(date)}</small></div><div class="entry-side"><strong class="${kind}">${symbol} ${money(root.amount)}</strong><small><span class="status-pill status-open">PREVISTA</span></small></div></div>`}).join(''): '<div class="empty"><div class="empty-icon">◷</div><strong>Nenhuma parcela futura</strong><p>As próximas parcelas das contas semanais, mensais ou anuais aparecerão aqui.</p></div>';
@@ -246,8 +253,7 @@
   function updateEndDateField(){
     const recurring=$('entryRecurring').value!=='none';
     $('entryEndDateWrap').classList.toggle('hidden',!recurring);
-    $('entryEndDate').required=recurring;
-    if(recurring&&!$('entryEndDate').value)$('entryEndDate').value=$('entryDate').value||today();
+    $('entryEndDate').required=false;
     if(!recurring)$('entryEndDate').value='';
   }
   function openNewEntry(direction='in'){$('entryForm').reset();$('editEntryId').value='';$('entryDate').value=today();$('entryRecurring').value='none';$('entryRecurring').disabled=false;$('entryDirection').value=direction;$('entryModalTitle').textContent='Novo lançamento';$('saveEntryBtn').textContent='Salvar';updateEndDateField();document.querySelectorAll('[data-direction]').forEach(b=>b.classList.toggle('active',b.dataset.direction===direction));showModal('entryModal');setTimeout(()=>$('personName').focus(),100)}
@@ -256,7 +262,7 @@
     const e=state.entries.find(x=>x.id===id);if(!e)return;
     const rem=remaining(e),st=status(e),pays=e.payments||[],kind=e.direction==='in'?'Me devem':'Eu devo',series=seriesInfo(e),root=series?.root||e;
     const frequency=recurrenceLabel(root.recurring)||'Não se repete';
-    const period=root.endDate?`${dateFmt(root.date)} até ${dateFmt(root.endDate)}`:'Sem data final';
+    const period=root.endDate?`${dateFmt(root.date)} até ${dateFmt(root.endDate)}`:(root.recurring!=='none'?'Recorrente · sem data final':'Sem data final');
     const installmentBox=series?`<div class="meta-box"><small>Parcelas restantes</small><strong>${series.remaining===null?'Sem limite':`${series.remaining} ${series.remaining===1?'parcela':'parcelas'}`}</strong></div>${series.next?`<div class="meta-box"><small>Próxima parcela</small><strong>${dateFmt(series.next)}</strong></div>`:''}`:'';
     $('detailContent').innerHTML=`<div class="detail-amount"><strong class="${e.direction==='in'?'amount-in':'amount-out'}">${money(rem)}</strong><span>${isPaid(e)?'Conta quitada':`Falta ${e.direction==='in'?'receber':'pagar'} de ${money(e.amount)}`}</span></div><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><strong style="font-size:14px">${esc(personName(e))}</strong><div style="font-size:11px;color:var(--muted);margin-top:4px">${esc(e.description||'Sem descrição')}</div></div><span class="status-pill ${st==='paid'?'status-paid':'status-open'}">${st==='paid'?'QUITADA':'EM ABERTO'}</span></div><div class="detail-meta"><div class="meta-box"><small>Tipo</small><strong>${kind}</strong></div><div class="meta-box"><small>Data</small><strong>${dateFmt(e.date)}</strong></div><div class="meta-box"><small>Valor inicial</small><strong>${money(e.amount)}</strong></div><div class="meta-box"><small>Já pago</small><strong>${money(paidTotal(e))}</strong></div><div class="meta-box"><small>Repetição</small><strong>${frequency}</strong></div>${series?`<div class="meta-box"><small>Período</small><strong>${period}</strong></div>${installmentBox}`:e.endDate?`<div class="meta-box"><small>Período</small><strong>${period}</strong></div>`:''}</div><div class="history-title">Pagamentos</div>${pays.length?pays.map(p=>`<div class="payment-line"><span>${dateFmt(p.date)}${p.note?' · '+esc(p.note):''}</span><span>${money(p.amount)}</span></div>`).join(''):'<div class="list-caption">Nenhum pagamento registrado.</div>'}<div class="modal-actions">${rem>0.001?'<button class="primary-btn" id="detailPay">＋ Registrar pagamento</button>':''}<button class="secondary-btn" id="detailEdit">Editar</button><button class="danger-btn" id="detailDelete">Excluir</button></div>`;
     $('detailEdit').addEventListener('click',()=>editEntry(id));
@@ -266,7 +272,7 @@
   }
   function openPayment(id){const e=state.entries.find(x=>x.id===id);if(!e)return;$('paymentEntryId').value=id;$('paymentRemaining').textContent=money(remaining(e));$('paymentAmount').value=String(remaining(e).toFixed(2)).replace('.',',');$('paymentDate').value=today();$('paymentNote').value='';closeModal('detailModal');showModal('paymentModal')}
   $('entryRecurring').addEventListener('change',updateEndDateField);
-  $('entryDate').addEventListener('change',()=>{if($('entryRecurring').value!=='none'&&(!$('entryEndDate').value||$('entryEndDate').value<$('entryDate').value))$('entryEndDate').value=$('entryDate').value});
+  $('entryDate').addEventListener('change',()=>{if($('entryEndDate').value&&$('entryEndDate').value<$('entryDate').value)$('entryEndDate').value=$('entryDate').value});
   document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>closeModal(b.dataset.close)));
   document.querySelectorAll('.modal-backdrop').forEach(bg=>bg.addEventListener('click',e=>{if(e.target===bg)closeModal(bg.id)}));
   document.querySelectorAll('[data-direction]').forEach(b=>b.addEventListener('click',()=>{pendingDirection=b.dataset.direction;$('entryDirection').value=pendingDirection;document.querySelectorAll('[data-direction]').forEach(x=>x.classList.toggle('active',x===b))}));
@@ -275,7 +281,7 @@
     const name=$('personName').value.trim(),description=$('entryDescription').value.trim(),amount=parseMoney($('entryAmount').value),date=$('entryDate').value,editId=$('editEntryId').value,frequency=$('entryRecurring').value;
     const endDate=frequency==='none'?null:$('entryEndDate').value;
     if(!name||!date||!Number.isFinite(amount)||amount<=0){notify('Confira o nome, a data inicial e o valor.');return;}
-    if(frequency!=='none'&&(!endDate||endDate<date)){notify('A data final precisa ser igual ou posterior à data inicial.');return;}
+    if(frequency!=='none'&&endDate&&endDate<date){notify('A data final precisa ser igual ou posterior à data inicial.');return;}
     const nextDate=frequency==='none'?null:addPeriod(date,frequency);
     const boundedNext=nextDate&&(!endDate||nextDate<=endDate)?nextDate:null;
     if(editId){
@@ -301,7 +307,7 @@
   document.querySelectorAll('.nav-btn').forEach(b=>b.addEventListener('click',()=>switchScreen(b.dataset.screen)));
   $('quickReceive').addEventListener('click',()=>openNewEntry('in'));$('quickPay').addEventListener('click',()=>openNewEntry('out'));$('newEntryBtn').addEventListener('click',()=>openNewEntry('in'));$('fab').addEventListener('click',()=>openNewEntry('in'));$('seeAll').addEventListener('click',()=>switchScreen('entriesScreen'));$('entrySearch').addEventListener('input',renderEntries);
   $('entryFilters').querySelectorAll('[data-filter]').forEach(b=>b.addEventListener('click',()=>{currentFilter=b.dataset.filter;$('entryFilters').querySelectorAll('.filter').forEach(x=>x.classList.toggle('active',x===b));renderEntries()}));
-  function downloadBackup(){const payload={app:'ContasEmDia',version:2,exportedAt:new Date().toISOString(),entries:state.entries};const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`contas-em-dia-backup-${today()}.json`;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);notify('Backup baixado.')}
+  function downloadBackup(){const payload={app:'ContasEmDia',version:2,exportedAt:new Date().toISOString(),entries:state.entries};const json=JSON.stringify(payload,null,2);if(window.AndroidBridge&&window.AndroidBridge.saveBackup){const encoded=btoa(unescape(encodeURIComponent(json)));window.AndroidBridge.saveBackup(encoded,`contas-em-dia-backup-${today()}.json`);return;}const blob=new Blob([json],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`contas-em-dia-backup-${today()}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);notify('Backup baixado. Escolha Downloads ou Documentos se o navegador perguntar.')}
   $('exportBtn').addEventListener('click',downloadBackup);$('importBtn').addEventListener('click',()=>$('importFile').click());$('importFile').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const obj=JSON.parse(await file.text());if(!obj||obj.app!=='ContasEmDia'||!Array.isArray(obj.entries))throw new Error('Arquivo incompatível');if(!confirm('Restaurar este backup? Os dados atuais deste navegador serão substituídos.'))return;const oldPeople=Array.isArray(obj.people)?obj.people:[];const entries=obj.entries.map(e=>{const item={...e,personName:e.personName||oldPeople.find(p=>p.id===e.personId)?.name||'Pessoa',description:e.description||''};delete item.personId;delete item.dueDate;delete item.notes;return item});state={entries};generateRecurring();save();render();notify('Backup restaurado!')}catch(err){notify('Não foi possível ler esse backup.')}finally{e.target.value=''}});
   $('settingsBtn').addEventListener('click',()=>{switchScreen('settingsScreen');$('installHint').classList.add('show')});$('clearBtn').addEventListener('click',()=>{if(confirm('Tem certeza? Todas as contas e pagamentos deste aparelho serão apagados.')){state=defaultState();save();render();switchScreen('dashboardScreen');notify('Dados apagados.')}});
   function installApp(){if(deferredInstall){deferredInstall.prompt();deferredInstall.userChoice.then(()=>{deferredInstall=null}).catch(()=>{deferredInstall=null})}else{$('installHint').classList.add('show');switchScreen('settingsScreen')}}

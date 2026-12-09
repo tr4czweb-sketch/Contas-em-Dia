@@ -1,15 +1,11 @@
-CONTAS EM DIA 3.3 - PROJETO ANDROID
+CONTAS EM DIA 3.5 — ANDROID
 
-Novidade: a tela Resumo exibe os próximos lançamentos recorrentes futuros,
-com data e valor previstos. Eles não são somados aos valores atualmente em aberto.
+Como gerar o APK sem editar código:
+1. Envie esta pasta/projeto para um repositório GitHub (pode substituir o projeto anterior).
+2. Abra a aba Actions e execute Build APK (ou aguarde a execução automática).
+3. Abra a execução concluída e baixe o artefato app-debug-apk.
 
-GERAR APK PELO GITHUB ACTIONS
-1. Extraia este ZIP.
-2. Crie um repositório no GitHub e envie o conteúdo da pasta
-   contas-em-dia-android para a raiz do repositório.
-3. Abra a aba Actions e execute "Build Android APK" (Run workflow).
-4. Ao terminar, abra a execução e baixe o artifact "Contas-em-Dia-APK".
-5. Extraia o artifact e instale app-debug.apk no Android.
+Ícone: o projeto já inclui ícones Android em todas as densidades e o manifesto aponta para eles.
+Backup: em Ajustes > Fazer backup, o Android abre a janela do sistema para escolher Downloads, Documentos ou outra pasta. O backup é um único arquivo .json. Para restaurar, toque em Restaurar backup e escolha o arquivo.
 
-Faça backup dos dados no app antes de atualizar. Os dados ficam armazenados
-localmente e não são sincronizados automaticamente.
+Aba Futuras: mostra somente parcelas futuras de compras com data final. Contas recorrentes sem data final ficam fora da lista.
