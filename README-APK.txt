@@ -1,4 +1,4 @@
-CONTAS EM DIA 3.0 — PROJETO ANDROID
+CONTAS EM DIA 3.1 — PROJETO ANDROID
 
 O projeto contém o aplicativo em um WebView Android nativo. O APK precisa ser compilado com Android SDK/Gradle.
 
@@ -15,11 +15,14 @@ COMPILAR LOCALMENTE:
 - Na pasta do projeto, execute: gradle assembleDebug
 - APK: app/build/outputs/apk/debug/app-debug.apk
 
-RECURRÊNCIA:
+RECURRÊNCIA E PERÍODO:
 - Não se repete, semanal, mensal ou anual.
-- Uma nova ocorrência é criada automaticamente quando sua data chega e o app é aberto.
+- Ao escolher semanal, mensal ou anual, informe também a data final.
+- O app cria as ocorrências na frequência escolhida até a data final, inclusive.
+- Exemplo: início em 10/03 e final em 10/08 gera os lançamentos de março, abril, maio, junho, julho e agosto.
+- Uma nova ocorrência vencida é criada automaticamente quando o app é aberto.
 - Cada ocorrência tem seus próprios pagamentos e histórico.
-- A primeira conta é registrada na data inicial informada.
+- Contas antigas sem data final continuam sem limite, como antes.
 
 DADOS:
 - Armazenados localmente no aparelho; não há login nem sincronização em nuvem.
