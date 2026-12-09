@@ -77,6 +77,13 @@
     .settings-card{border-color:var(--line)}
     .settings-card p,.app-footer{color:var(--muted)}
     .install-hint{background:#252e28;color:#c6d0c9}
+    .month-picker{display:flex;align-items:center;gap:7px;margin:16px 0 13px;padding:0 1px}
+    .month-arrow{flex:none;width:34px;height:34px;border:1px solid #354039;border-radius:11px;background:#202722;color:#dce5de;font-size:18px}
+    .month-strip{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;flex:1;padding:2px 0}
+    .month-strip::-webkit-scrollbar{display:none}
+    .month-chip{flex:none;border:1px solid #354039;border-radius:12px;background:#1b211d;color:#aab5ad;padding:8px 11px;font-size:11px;font-weight:750;white-space:nowrap}
+    .month-chip.active{background:#31523e;border-color:#47775a;color:#8ce0ad}
+    .month-caption{font-size:11px;color:#9eaaa2;margin:0 2px 12px}
     @media(max-width:520px){.summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.summary-card:last-child{grid-column:1/-1}.topbar{border-radius:0 0 22px 22px}.welcome{margin-top:22px}}
 
   </style>
@@ -92,6 +99,12 @@
   </header>
   <main class="content">
     <section class="screen active" id="dashboardScreen">
+      <div class="month-picker" aria-label="Selecionar mês">
+        <button class="month-arrow" id="monthPrev" aria-label="Mês anterior">‹</button>
+        <div class="month-strip" id="monthStrip"></div>
+        <button class="month-arrow" id="monthNext" aria-label="Próximo mês">›</button>
+      </div>
+      <div class="month-caption" id="monthCaption">Exibindo lançamentos do mês selecionado</div>
       <div class="summary-grid">
         <div class="summary-card"><div class="sum-head"><span class="sum-icon">↙</span> Me devem</div><div class="sum-value amount-in" id="totalReceive">R$ 0,00</div><div class="sum-foot" id="receiveCount">Nada pendente</div></div>
         <div class="summary-card"><div class="sum-head"><span class="sum-icon">↗</span> Eu devo</div><div class="sum-value amount-out" id="totalPay">R$ 0,00</div><div class="sum-foot" id="payCount">Nada pendente</div></div>
@@ -126,7 +139,7 @@
         <div class="settings-card"><strong>Privacidade</strong><p>Este app não pede login e não conecta a bancos. As informações são armazenadas localmente neste navegador. Elas não são sincronizadas automaticamente entre aparelhos.</p></div>
         <div class="settings-card"><strong>Apagar os dados</strong><p>Apaga todos os lançamentos e pagamentos salvos neste aparelho. Faça um backup antes.</p><div class="settings-actions"><button class="danger-btn" id="clearBtn">Apagar todos os dados</button></div></div>
       </div>
-      <div class="app-footer">Contas em Dia • versão 3.5</div>
+      <div class="app-footer">Contas em Dia • versão 3.6</div>
     </section>
   </main>
   <nav class="bottom-nav" aria-label="Navegação principal">
@@ -207,7 +220,7 @@
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const parseMoney=s=>{let v=String(s||'').trim().replace(/\s/g,'').replace(/R\$/i,'');if(v.includes(','))v=v.replace(/\./g,'').replace(',','.');const n=Number(v);return Number.isFinite(n)?Math.round(n*100)/100:NaN};
   const defaultState=()=>({entries:[]});
-  let state=loadState(),currentFilter='all',pendingDirection='in',deferredInstall=null,toastTimer;
+  let state=loadState(),currentFilter='all',pendingDirection='in',deferredInstall=null,toastTimer,selectedMonth=today().slice(0,7);
   function loadState(){
     try{
       const raw=localStorage.getItem(STORAGE_KEY);if(!raw)return defaultState();
@@ -233,11 +246,14 @@
   function remaining(e){return Math.max(0,Math.round((Number(e.amount)-paidTotal(e))*100)/100)}
   function isPaid(e){return remaining(e)<=0.001}
   function status(e){return isPaid(e)?'paid':'open'}
+  function monthDate(key){const [y,m]=key.split('-').map(Number);return new Date(y,m-1,1)}
+  function shiftMonth(key,delta){const d=monthDate(key);d.setMonth(d.getMonth()+delta);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`}
+  function monthLabel(key,short=false){return monthDate(key).toLocaleDateString('pt-BR',{month:short?'short':'long',year:'numeric'}).replace(' de ',' ').replace('.', '')}
+  function renderMonthPicker(){const months=[];for(let i=-4;i<=4;i++)months.push(shiftMonth(selectedMonth,i));$('monthStrip').innerHTML=months.map(m=>`<button class="month-chip ${m===selectedMonth?'active':''}" data-month="${m}">${esc(monthLabel(m,true))}</button>`).join('');$('monthStrip').querySelectorAll('[data-month]').forEach(b=>b.addEventListener('click',()=>{selectedMonth=b.dataset.month;renderDashboard()}));$('monthCaption').textContent=`Exibindo somente os lançamentos de ${monthLabel(selectedMonth)}.`;const active=$('monthStrip').querySelector('.month-chip.active');if(active)active.scrollIntoView({block:'nearest',inline:'center'});}
   function render(){renderDashboard();renderEntries();renderFuture()}
-  function renderDashboard(){const open=state.entries.filter(e=>!isPaid(e));const incoming=open.filter(e=>e.direction==='in'),outgoing=open.filter(e=>e.direction==='out');const inc=incoming.reduce((s,e)=>s+remaining(e),0),out=outgoing.reduce((s,e)=>s+remaining(e),0);$('totalReceive').textContent=money(inc);$('totalPay').textContent=money(out);$('netBalance').textContent=money(inc-out);$('receiveCount').textContent=`${incoming.length} ${incoming.length===1?'conta':'contas'} em aberto`;$('payCount').textContent=`${outgoing.length} ${outgoing.length===1?'conta':'contas'} em aberto`;
+  function renderDashboard(){renderMonthPicker();const monthEntries=state.entries.filter(e=>(e.date||'').slice(0,7)===selectedMonth);const open=monthEntries.filter(e=>!isPaid(e));const incoming=open.filter(e=>e.direction==='in'),outgoing=open.filter(e=>e.direction==='out');const inc=incoming.reduce((s,e)=>s+remaining(e),0),out=outgoing.reduce((s,e)=>s+remaining(e),0);$('totalReceive').textContent=money(inc);$('totalPay').textContent=money(out);$('netBalance').textContent=money(inc-out);$('receiveCount').textContent=`${incoming.length} ${incoming.length===1?'conta':'contas'} em aberto`;$('payCount').textContent=`${outgoing.length} ${outgoing.length===1?'conta':'contas'} em aberto`;
     const now=new Date();$('todayLabel').textContent=now.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}).toUpperCase();$('greeting').textContent=now.getHours()<12?'Bom dia!':now.getHours()<18?'Boa tarde!':'Boa noite!';
-    const recent=[...state.entries].sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,5);$('recentList').innerHTML=recent.length?recent.map(entryHtml).join(''):emptyHtml('Nenhum lançamento ainda','Adicione uma conta para começar a acompanhar quem deve a você e quem você deve.','＋ Adicionar lançamento','data-empty-add');$('recentList').querySelectorAll('[data-entry]').forEach(el=>el.addEventListener('click',()=>openDetail(el.dataset.entry)));$('recentList').querySelectorAll('[data-empty-add]').forEach(el=>el.addEventListener('click',openNewEntry));
-
+    const recent=[...monthEntries].sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,5);$('recentList').innerHTML=recent.length?recent.map(entryHtml).join(''):emptyHtml(`Nenhum lançamento em ${monthLabel(selectedMonth)}`,'Escolha outro mês na barra acima ou adicione um lançamento para este período.','＋ Adicionar lançamento','data-empty-add');$('recentList').querySelectorAll('[data-entry]').forEach(el=>el.addEventListener('click',()=>openDetail(el.dataset.entry)));$('recentList').querySelectorAll('[data-empty-add]').forEach(el=>el.addEventListener('click',openNewEntry));
   }
   function renderFuture(){
     const future=[];const roots=state.entries.filter(e=>!e.occurrenceDate&&e.seriesId&&e.endDate&&['weekly','monthly','yearly'].includes(e.recurring));
@@ -304,6 +320,7 @@
     generateRecurring();save();closeModal('entryModal');render();notify(editId?'Conta atualizada!':'Conta salva!');
   });
   $('paymentForm').addEventListener('submit',e=>{e.preventDefault();const id=$('paymentEntryId').value,item=state.entries.find(x=>x.id===id),amount=parseMoney($('paymentAmount').value);if(!item)return;if(!Number.isFinite(amount)||amount<=0){notify('Informe um valor válido.');return}if(amount>remaining(item)+0.001){notify('O pagamento não pode ser maior que o valor que falta.');return}item.payments=item.payments||[];item.payments.push({id:uid(),amount,date:$('paymentDate').value||today(),note:$('paymentNote').value.trim()});save();closeModal('paymentModal');render();openDetail(id);notify(isPaid(item)?'Conta quitada!':'Pagamento registrado!')});
+  $('monthPrev').addEventListener('click',()=>{selectedMonth=shiftMonth(selectedMonth,-1);renderDashboard()});$('monthNext').addEventListener('click',()=>{selectedMonth=shiftMonth(selectedMonth,1);renderDashboard()});
   document.querySelectorAll('.nav-btn').forEach(b=>b.addEventListener('click',()=>switchScreen(b.dataset.screen)));
   $('quickReceive').addEventListener('click',()=>openNewEntry('in'));$('quickPay').addEventListener('click',()=>openNewEntry('out'));$('newEntryBtn').addEventListener('click',()=>openNewEntry('in'));$('fab').addEventListener('click',()=>openNewEntry('in'));$('seeAll').addEventListener('click',()=>switchScreen('entriesScreen'));$('entrySearch').addEventListener('input',renderEntries);
   $('entryFilters').querySelectorAll('[data-filter]').forEach(b=>b.addEventListener('click',()=>{currentFilter=b.dataset.filter;$('entryFilters').querySelectorAll('.filter').forEach(x=>x.classList.toggle('active',x===b));renderEntries()}));

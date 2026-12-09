@@ -1,4 +1,4 @@
-CONTAS EM DIA 3.5 — ANDROID
+CONTAS EM DIA 3.6 — ANDROID
 
 Como gerar o APK sem editar código:
 1. Envie esta pasta/projeto para um repositório GitHub (pode substituir o projeto anterior).
@@ -9,3 +9,5 @@ Como gerar o APK sem editar código:
 Backup: em Ajustes > Fazer backup, o Android abre a janela do sistema para escolher Downloads, Documentos ou outra pasta. O backup é um único arquivo .json. Para restaurar, toque em Restaurar backup e escolha o arquivo.
 
 Aba Futuras: mostra somente parcelas futuras de compras com data final. Contas recorrentes sem data final ficam fora da lista.
+
+Filtro mensal: a tela Resumo tem uma barra de meses. Selecione um mês para ver apenas as contas daquele período; os valores e movimentações do resumo acompanham o mês escolhido.
