@@ -126,7 +126,7 @@
   @media(min-width:700px){.content{max-width:760px}.topbar{padding-left:max(24px,calc((100vw - 760px)/2));padding-right:max(24px,calc((100vw - 760px)/2))}}
   <style id="v52-refinements">
     #entriesScreen{display:none!important}#futureScreen{display:none!important}#futureScreen.active{display:block!important}
-    .topline{display:flex;align-items:center;justify-content:space-between;gap:9px}.brand{margin-right:auto;min-width:0}.top-actions{display:flex;align-items:center;gap:7px;flex:none}.home-top-btn{flex:none}.top-search-wrap{display:flex;align-items:center;gap:6px;flex:none}.top-search-input{display:none;width:0;height:39px;border:1px solid #333;border-radius:12px;background:#111;color:#fff;padding:8px 10px;font-size:12px;outline:none}.top-search-input::placeholder{color:#999}.top-search-wrap.open .top-search-input{display:block;width:clamp(108px,32vw,165px)}.top-search-input:focus{border-color:#777}.search-close{display:none!important}.top-search-wrap.open .search-close{display:grid!important}.top-search-wrap.open #searchToggle{display:none}.topbar .search:before{top:6px}
+    .topline{display:flex;align-items:center;justify-content:space-between;gap:9px;position:relative}.brand{margin-right:auto;min-width:0}.top-actions{display:flex;align-items:center;gap:7px;flex:none}.home-top-btn{flex:none}.top-search-wrap{display:flex;align-items:center;gap:6px;flex:none}.top-search-input{display:none;width:0;height:39px;border:1px solid #333;border-radius:12px;background:#111;color:#fff;padding:8px 10px;font-size:12px;outline:none}.top-search-input::placeholder{color:#999}.top-search-wrap.open .top-search-input{display:block;position:absolute;right:88px;top:50%;transform:translateY(-50%);width:min(190px,calc(100vw - 150px));z-index:8;box-shadow:0 4px 18px #0009}.top-search-input:focus{border-color:#777}.search-close{display:none!important}.top-search-wrap.open .search-close{display:grid!important;position:absolute;right:46px;top:50%;transform:translateY(-50%);z-index:9}.top-search-wrap.open #searchToggle{display:none}.topbar .search:before{top:6px}
     .series-progress{height:5px;background:#333;border-radius:9px;overflow:hidden;margin:7px 0 4px;max-width:180px}.series-progress span{display:block;height:100%;background:#eee;border-radius:9px}
     .grouped-series{cursor:pointer}.grouped-series:active{background:#171717}
     #homeFutureList .entry-row:nth-child(n+4){display:none}
@@ -184,12 +184,17 @@
         <div class="settings-card"><strong>Identificação</strong><p>O visual e a organização do aplicativo ficam fixos no layout que você aprovou.</p>
           <div class="field"><label for="profileName">Seu nome (opcional)</label><input class="settings-input" id="profileName" maxlength="35" placeholder="Ex.: Fraga"></div>
         </div>
-        <div class="settings-card"><strong>Movimentações recentes</strong><p>Escolha se a lista de movimentações recentes aparece na tela inicial.</p><label class="switch-row" for="showRecent"><span>Mostrar movimentações recentes</span><input type="checkbox" id="showRecent" checked></label></div>
+        <div class="settings-card"><strong>Resumo da tela inicial</strong><p>Ative ou desative os cartões que deseja visualizar no resumo.</p>
+          <label class="switch-row" for="showReceive"><span>Mostrar “Me devem”</span><input type="checkbox" id="showReceive" checked></label>
+          <label class="switch-row" for="showPay"><span>Mostrar “Eu devo”</span><input type="checkbox" id="showPay" checked></label>
+          <label class="switch-row" for="showNet"><span>Mostrar saldo líquido</span><input type="checkbox" id="showNet"></label>
+        </div>
+        <div class="settings-card"><strong>Movimentações recentes</strong><p>Escolha se a lista de movimentações recentes aparece na tela inicial.</p><label class="switch-row" for="showRecent"><span>Mostrar movimentações recentes</span><input type="checkbox" id="showRecent"></label></div>
         <div class="settings-card"><strong>Backup dos seus dados</strong><p>Baixe um arquivo com suas contas e pagamentos. Guarde-o em um local seguro.</p><div class="settings-actions"><button class="primary-btn" id="exportBtn">⇩ Fazer backup</button><button class="secondary-btn" id="importBtn">Restaurar backup</button><input type="file" id="importFile" accept="application/json,.json" class="hidden"></div></div>
         <div class="settings-card"><strong>Privacidade</strong><p>Este app não pede login e não conecta a bancos. As informações são armazenadas localmente neste navegador. Elas não são sincronizadas automaticamente entre aparelhos.</p></div>
         <div class="settings-card"><strong>Apagar os dados</strong><p>Apaga todos os lançamentos e pagamentos salvos neste aparelho. Faça um backup antes.</p><div class="settings-actions"><button class="danger-btn" id="clearBtn">Apagar todos os dados</button></div></div>
       </div>
-      <div class="app-footer">Contas em Dia • versão 5.6</div>
+      <div class="app-footer">Contas em Dia • versão 5.7</div>
     </section>
   </main>
   <nav class="bottom-actions" aria-label="Adicionar lançamento"><button id="quickReceive" class="bottom-action">＋ <span>Me devem</span></button><button id="quickPay" class="bottom-action">− <span>Eu devo</span></button></nav><button class="fab hidden" id="fab" aria-label="Adicionar lançamento">＋</button>
@@ -284,7 +289,7 @@
 
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const parseMoney=s=>{let v=String(s||'').trim().replace(/\s/g,'').replace(/R\$/i,'');if(v.includes(','))v=v.replace(/\./g,'').replace(',','.');const n=Number(v);return Number.isFinite(n)?Math.round(n*100)/100:NaN};
-  const defaultState=()=>({entries:[],preferences:{layout:'balanced',name:'',greetingMode:'name',showReceive:true,showPay:true,showNet:true,showQuick:true,sortOrder:'custom',futureSection:true,showRecent:true}});
+  const defaultState=()=>({entries:[],preferences:{layout:'balanced',name:'',greetingMode:'name',showReceive:true,showPay:true,showNet:false,showQuick:true,sortOrder:'custom',futureSection:true,showRecent:false,preferencesVersion:1}});
   let state=loadState(),currentFilter='all',pendingDirection='in',toastTimer,selectedMonth=today().slice(0,7);
   function loadState(){
     try{
@@ -297,7 +302,7 @@
         delete copy.personId;delete copy.dueDate;delete copy.notes;
         return copy;
       });
-      const defaults=defaultState().preferences;const migrated={entries,preferences:{...defaults,...(obj.preferences||{})}};
+      const defaults=defaultState().preferences;const migrated={entries,preferences:{...defaults,...(obj.preferences||{})}};if(!migrated.preferences.preferencesVersion){migrated.preferences.showNet=false;migrated.preferences.showRecent=false;migrated.preferences.preferencesVersion=1;}
       if(Array.isArray(obj.people)||entries.some(e=>e.personId!==undefined))localStorage.setItem(STORAGE_KEY,JSON.stringify(migrated));
       return migrated;
     }catch(e){return defaultState()}
@@ -320,7 +325,7 @@
   function applyPreferences(){
     const d=defaultState().preferences;state.preferences={...d,...(state.preferences||{})};const pref=state.preferences;
     const dashboard=$('dashboardScreen');dashboard.classList.remove('dashboard-layout-minimal','dashboard-layout-balanced','dashboard-layout-detailed');dashboard.classList.add('dashboard-layout-balanced');
-    $('summaryReceive').classList.remove('dashboard-hidden');$('summaryPay').classList.remove('dashboard-hidden');$('summaryNet').classList.remove('dashboard-hidden');
+    $('summaryReceive').classList.toggle('dashboard-hidden',pref.showReceive===false);$('summaryPay').classList.toggle('dashboard-hidden',pref.showPay===false);$('summaryNet').classList.toggle('dashboard-hidden',pref.showNet!==true);
     $('quickSection').classList.add('dashboard-hidden');
     const name=(pref.name||'').trim();
     $('welcomeBlock').classList.remove('dashboard-hidden');$('todayLabel').classList.add('dashboard-hidden');
@@ -329,8 +334,8 @@
     $('welcomeSubtitle').textContent='Veja quem deve a você e o que você deve.';
     $('recentSection')?.classList.toggle('dashboard-hidden',pref.showRecent===false);
   }
-  function syncPreferenceControls(){const p={...defaultState().preferences,...(state.preferences||{})};$('profileName').value=p.name||'';$('showRecent').checked=p.showRecent!==false;}
-  function savePreferences(){const p=state.preferences||{};p.layout='balanced';p.showReceive=true;p.showPay=true;p.showNet=true;p.sortOrder='custom';p.name=$('profileName').value.trim();p.greetingMode='name';p.showRecent=$('showRecent').checked;state.preferences=p;save();renderDashboard();renderRecent();}
+  function syncPreferenceControls(){const p={...defaultState().preferences,...(state.preferences||{})};$('profileName').value=p.name||'';$('showReceive').checked=p.showReceive!==false;$('showPay').checked=p.showPay!==false;$('showNet').checked=p.showNet===true;$('showRecent').checked=p.showRecent===true;}
+  function savePreferences(){const p=state.preferences||{};p.layout='balanced';p.sortOrder='custom';p.name=$('profileName').value.trim();p.greetingMode='name';p.showReceive=$('showReceive').checked;p.showPay=$('showPay').checked;p.showNet=$('showNet').checked;p.showRecent=$('showRecent').checked;p.preferencesVersion=1;state.preferences=p;save();renderDashboard();renderRecent();}
   function renderDashboard(){ensureRecurringThroughMonth(selectedMonth);renderMonthPicker();applyPreferences();const monthEntries=state.entries.filter(e=>(e.date||'').slice(0,7)===selectedMonth);const open=monthEntries.filter(e=>!isPaid(e));const incoming=open.filter(e=>e.direction==='in'),outgoing=open.filter(e=>e.direction==='out');const inc=incoming.reduce((s,e)=>s+remaining(e),0),out=outgoing.reduce((s,e)=>s+remaining(e),0);$('totalReceive').textContent=money(inc);$('totalPay').textContent=money(out);$('netBalance').textContent=money(inc-out);$('receiveCount').textContent=`${incoming.length} ${incoming.length===1?'conta':'contas'} em aberto`;$('payCount').textContent=`${outgoing.length} ${outgoing.length===1?'conta':'contas'} em aberto`;
     const now=new Date();$('todayLabel').textContent=now.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}).toUpperCase();
   }
@@ -474,12 +479,12 @@
       if(!confirm(`Restaurar ${obj.entries.length} lançamento(s) deste backup? Os dados atuais deste aparelho serão substituídos.`))return;
       const oldPeople=Array.isArray(obj.people)?obj.people:[];
       const entries=obj.entries.map(e=>{const item={...e,personName:e.personName||oldPeople.find(p=>p.id===e.personId)?.name||'Pessoa',description:e.description||'',payments:Array.isArray(e.payments)?e.payments:[]};delete item.personId;delete item.dueDate;delete item.notes;return item});
-      state={entries,preferences:{...defaultState().preferences,...(obj.preferences||{})}};
+      state={entries,preferences:{...defaultState().preferences,...(obj.preferences||{})}};if(!state.preferences.preferencesVersion){state.preferences.showNet=false;state.preferences.showRecent=false;state.preferences.preferencesVersion=1;}
       generateRecurring();save();syncPreferenceControls();render();switchScreen('dashboardScreen');notify('Backup restaurado com sucesso!');
     }catch(err){notify(err instanceof SyntaxError?'O arquivo não parece ser um backup JSON válido.':(err.message||'Não foi possível restaurar o backup.'));}
     finally{e.target.value=''}
   });
-  $('profileName').addEventListener('change',savePreferences);$('showRecent').addEventListener('change',savePreferences);
+  $('profileName').addEventListener('change',savePreferences);['showReceive','showPay','showNet','showRecent'].forEach(id=>$(id).addEventListener('change',savePreferences));
   $('settingsBtn').addEventListener('click',()=>{syncPreferenceControls();switchScreen('settingsScreen')});$('homeBtn').addEventListener('click',()=>{switchScreen('dashboardScreen')});$('openFuturePage').addEventListener('click',()=>switchScreen('futureScreen'));$('openFutureHeading').addEventListener('click',()=>switchScreen('futureScreen'));$('openFutureHeading').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();switchScreen('futureScreen')}});$('clearBtn').addEventListener('click',()=>{if(confirm('Tem certeza? Todas as contas e pagamentos deste aparelho serão apagados.')){state=defaultState();save();render();switchScreen('dashboardScreen');notify('Dados apagados.')}});
   $('detailContent').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('[data-entry]'))e.target.click()});
   state.preferences={...defaultState().preferences,...(state.preferences||{})};
