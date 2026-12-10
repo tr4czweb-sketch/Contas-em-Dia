@@ -154,7 +154,7 @@
         <button class="quick pay" id="quickPayLegacy"><span class="qicon">−</span><span><strong>Eu devo</strong><span>Registrar o que você deve</span></span></button>
       </div></div>
       <div class="section-head"><h3>Lançamentos do mês</h3><span class="list-caption" id="entryCountLabel">0 lançamentos</span></div>
-      <div class="toolbar"><div class="search"><input id="entrySearch" type="search" placeholder="Buscar pessoa ou descrição…"></div><select id="sortOrder" aria-label="Ordenar lançamentos"><option value="custom">Ordem personalizada</option><option value="date">Vencimento</option><option value="name">Nome</option><option value="value">Maior valor</option></select></div>
+      <div class="toolbar"><div class="search"><input id="entrySearch" type="search" placeholder="Buscar por nome ou descrição…"></div><select id="sortOrder" aria-label="Ordenar lançamentos"><option value="custom">Ordem personalizada</option><option value="date">Vencimento</option><option value="name">Nome</option><option value="value">Maior valor</option></select></div>
       <div class="filters" id="entryFilters"><button class="filter active" data-filter="all">Todos</button><button class="filter" data-filter="in">Me devem</button><button class="filter" data-filter="out">Eu devo</button><button class="filter" data-filter="open">Em aberto</button><button class="filter" data-filter="paid">Pagas</button></div>
       <div class="panel" id="entriesList"></div>
       <div class="section-head"><h3>Próximas parcelas</h3><span class="list-caption">Compromissos futuros</span></div><div class="panel" id="homeFutureList"></div>
@@ -163,7 +163,7 @@
     </section>
     <section class="screen" id="entriesScreen" aria-hidden="true">
       <div class="page-title"><h2>Movimentações</h2><p>Acompanhe suas contas e os pagamentos realizados.</p></div>
-      <div class="month-picker" aria-label="Filtrar contas por mês"><button class="month-arrow" id="entryMonthPrev" aria-label="Mês anterior">‹</button><div class="month-strip" id="entryMonthStrip"></div><button class="month-arrow" id="entryMonthNext" aria-label="Próximo mês">›</button></div><div class="month-caption" id="entryMonthCaption"></div><div class="toolbar"><div class="search"><input id="legacyEntrySearch" type="search" placeholder="Buscar pessoa ou descrição…"></div><button class="primary-btn" id="newEntryBtn">＋ Nova</button></div>
+      <div class="month-picker" aria-label="Filtrar contas por mês"><button class="month-arrow" id="entryMonthPrev" aria-label="Mês anterior">‹</button><div class="month-strip" id="entryMonthStrip"></div><button class="month-arrow" id="entryMonthNext" aria-label="Próximo mês">›</button></div><div class="month-caption" id="entryMonthCaption"></div><div class="toolbar"><div class="search"><input id="legacyEntrySearch" type="search" placeholder="Buscar por nome ou descrição…"></div><button class="primary-btn" id="newEntryBtn">＋ Nova</button></div>
       <div class="filters" id="legacyEntryFilters"><button class="filter active" data-filter="all">Todas</button><button class="filter" data-filter="in">Me devem</button><button class="filter" data-filter="out">Eu devo</button><button class="filter" data-filter="open">Em aberto</button><button class="filter" data-filter="paid">Quitadas</button></div>
       <div class="list-caption" id="legacyEntryCountLabel">0 lançamentos</div>
       <div class="panel" id="legacyEntriesList"></div>
@@ -193,7 +193,7 @@
         <div class="settings-card"><strong>Privacidade</strong><p>Este app não pede login e não conecta a bancos. As informações são armazenadas localmente neste navegador. Elas não são sincronizadas automaticamente entre aparelhos.</p></div>
         <div class="settings-card"><strong>Apagar os dados</strong><p>Apaga todos os lançamentos e pagamentos salvos neste aparelho. Faça um backup antes.</p><div class="settings-actions"><button class="danger-btn" id="clearBtn">Apagar todos os dados</button></div></div>
       </div>
-      <div class="app-footer">Contas em Dia • versão 5.0</div>
+      <div class="app-footer">Contas em Dia • versão 5.1</div>
     </section>
   </main>
   <nav class="bottom-actions" aria-label="Adicionar lançamento"><button id="quickReceive" class="bottom-action">＋ <span>Me devem</span></button><button id="quickPay" class="bottom-action">− <span>Eu devo</span></button></nav><button class="fab hidden" id="fab" aria-label="Adicionar lançamento">＋</button>
@@ -381,12 +381,25 @@
     const boundedNext=nextDate&&(!endDate||nextDate<=endDate)?nextDate:null;
     if(editId){
       const item=state.entries.find(x=>x.id===editId);if(!item)return;
-      const alreadyPaid=paidTotal(item);if(amount<alreadyPaid){notify(`O valor não pode ser menor que o já pago (${money(alreadyPaid)}).`);return;}
-      item.personName=name;item.direction=$('entryDirection').value;item.description=description;item.amount=amount;item.date=date;
+      const related=item.seriesId?state.entries.filter(x=>x.seriesId===item.seriesId):[item];
+      const paidTooLow=related.find(x=>amount<paidTotal(x));
+      if(paidTooLow){notify(`O valor não pode ser menor que o já pago em uma das parcelas (${money(paidTotal(paidTooLow))}).`);return;}
+      // Dados principais são compartilhados pela série; datas e históricos de pagamento continuam individuais.
+      related.forEach(x=>{x.personName=name;x.direction=$('entryDirection').value;x.description=description;x.amount=amount;});
       if(!item.occurrenceDate){
+        item.date=date;
         item.endDate=endDate;
-        if(frequency==='none'){item.recurring='none';item.nextOccurrenceDate=null;}
-        else{if(!item.seriesId)item.seriesId=uid();item.recurring=frequency;item.nextOccurrenceDate=boundedNext;}
+        if(frequency==='none'){
+          if(item.seriesId){
+            // Ao transformar a raiz em conta única, mantém os registros já existentes como lançamentos independentes.
+            related.forEach(x=>{if(x.id!==item.id){x.seriesId=null;x.occurrenceDate=null;x.recurring='none';x.nextOccurrenceDate=null;}});
+          }
+          item.recurring='none';item.nextOccurrenceDate=null;
+        }else{
+          if(!item.seriesId){item.seriesId=uid();}
+          item.recurring=frequency;item.nextOccurrenceDate=boundedNext;
+          related.forEach(x=>{if(x.id!==item.id){x.recurring='none';x.nextOccurrenceDate=null;}});
+        }
         if(item.seriesId&&endDate){
           state.entries=state.entries.filter(x=>!(x.seriesId===item.seriesId&&x.occurrenceDate&&x.occurrenceDate>endDate&&!(x.payments||[]).length));
         }
@@ -401,10 +414,24 @@
   $('paymentForm').addEventListener('submit',e=>{e.preventDefault();const id=$('paymentEntryId').value,item=state.entries.find(x=>x.id===id),amount=parseMoney($('paymentAmount').value);if(!item)return;if(!Number.isFinite(amount)||amount<=0){notify('Informe um valor válido.');return}if(amount>remaining(item)+0.001){notify('O pagamento não pode ser maior que o valor que falta.');return}item.payments=item.payments||[];item.payments.push({id:uid(),amount,date:$('paymentDate').value||today(),note:$('paymentNote').value.trim()});save();closeModal('paymentModal');render();openDetail(id);notify(isPaid(item)?'Conta quitada!':'Pagamento registrado!')});
   ['monthPrev','entryMonthPrev','invoiceMonthPrev'].forEach(id=>$(id).addEventListener('click',()=>{selectedMonth=shiftMonth(selectedMonth,-1);render()}));['monthNext','entryMonthNext','invoiceMonthNext'].forEach(id=>$(id).addEventListener('click',()=>{selectedMonth=shiftMonth(selectedMonth,1);render()}));
   document.querySelectorAll('.nav-btn').forEach(b=>b.addEventListener('click',()=>switchScreen(b.dataset.screen)));
-  $('quickReceive').addEventListener('click',()=>openNewEntry('in'));$('quickPay').addEventListener('click',()=>openNewEntry('out'));$('sortOrder').addEventListener('change',()=>{state.preferences.sortOrder=$('sortOrder').value;save();renderEntries()});$('newEntryBtn').addEventListener('click',()=>openNewEntry('in'));$('fab').addEventListener('click',()=>openNewEntry('in'));$('seeAll').addEventListener('click',()=>switchScreen('entriesScreen'));$('entrySearch').addEventListener('input',renderEntries);
+  $('quickReceive').addEventListener('click',()=>openNewEntry('in'));$('quickPay').addEventListener('click',()=>openNewEntry('out'));$('sortOrder').addEventListener('change',()=>{state.preferences.sortOrder=$('sortOrder').value;save();renderEntries()});$('newEntryBtn').addEventListener('click',()=>openNewEntry('in'));$('fab').addEventListener('click',()=>openNewEntry('in'));$('seeAll')?.addEventListener('click',()=>switchScreen('entriesScreen'));$('entrySearch').addEventListener('input',renderEntries);
   $('entryFilters').querySelectorAll('[data-filter]').forEach(b=>b.addEventListener('click',()=>{currentFilter=b.dataset.filter;$('entryFilters').querySelectorAll('.filter').forEach(x=>x.classList.toggle('active',x===b));renderEntries()}));
   function downloadBackup(){const payload={app:'ContasEmDia',version:2,exportedAt:new Date().toISOString(),entries:state.entries,preferences:state.preferences};const json=JSON.stringify(payload,null,2);if(window.AndroidBridge&&window.AndroidBridge.saveBackup){const encoded=btoa(unescape(encodeURIComponent(json)));window.AndroidBridge.saveBackup(encoded,`contas-em-dia-backup-${today()}.json`);return;}const blob=new Blob([json],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`contas-em-dia-backup-${today()}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);notify('Backup baixado. Escolha Downloads ou Documentos se o navegador perguntar.')}
-  $('exportBtn').addEventListener('click',downloadBackup);$('importBtn').addEventListener('click',()=>$('importFile').click());$('importFile').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const obj=JSON.parse(await file.text());if(!obj||obj.app!=='ContasEmDia'||!Array.isArray(obj.entries))throw new Error('Arquivo incompatível');if(!confirm('Restaurar este backup? Os dados atuais deste navegador serão substituídos.'))return;const oldPeople=Array.isArray(obj.people)?obj.people:[];const entries=obj.entries.map(e=>{const item={...e,personName:e.personName||oldPeople.find(p=>p.id===e.personId)?.name||'Pessoa',description:e.description||''};delete item.personId;delete item.dueDate;delete item.notes;return item});state={entries,preferences:{...defaultState().preferences,...(obj.preferences||{})}};generateRecurring();save();syncPreferenceControls();render();notify('Backup restaurado!')}catch(err){notify('Não foi possível ler esse backup.')}finally{e.target.value=''}});
+  $('exportBtn').addEventListener('click',downloadBackup);
+  $('importBtn').addEventListener('click',()=>{$('importFile').value='';$('importFile').click()});
+  $('importFile').addEventListener('change',async e=>{
+    const file=e.target.files&&e.target.files[0];if(!file)return;
+    try{
+      const raw=await file.text();const obj=JSON.parse(raw);
+      if(!obj||obj.app!=='ContasEmDia'||!Array.isArray(obj.entries))throw new Error('Formato não reconhecido. Selecione um backup .json do Contas em Dia.');
+      if(!confirm(`Restaurar ${obj.entries.length} lançamento(s) deste backup? Os dados atuais deste aparelho serão substituídos.`))return;
+      const oldPeople=Array.isArray(obj.people)?obj.people:[];
+      const entries=obj.entries.map(e=>{const item={...e,personName:e.personName||oldPeople.find(p=>p.id===e.personId)?.name||'Pessoa',description:e.description||'',payments:Array.isArray(e.payments)?e.payments:[]};delete item.personId;delete item.dueDate;delete item.notes;return item});
+      state={entries,preferences:{...defaultState().preferences,...(obj.preferences||{})}};
+      generateRecurring();save();syncPreferenceControls();render();switchScreen('dashboardScreen');notify('Backup restaurado com sucesso!');
+    }catch(err){notify(err instanceof SyntaxError?'O arquivo não parece ser um backup JSON válido.':(err.message||'Não foi possível restaurar o backup.'));}
+    finally{e.target.value=''}
+  });
   document.querySelectorAll('[data-layout-choice]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-layout-choice]').forEach(x=>x.classList.toggle('active',x===b));savePreferences()}));
   ['profileName','greetingMode','showReceive','showPay','showNet','showQuick','showRecent','sortOrderSettings'].forEach(id=>$(id).addEventListener('change',savePreferences));
   $('settingsBtn').addEventListener('click',()=>{syncPreferenceControls();switchScreen('settingsScreen');$('installHint').classList.add('show')});$('clearBtn').addEventListener('click',()=>{if(confirm('Tem certeza? Todas as contas e pagamentos deste aparelho serão apagados.')){state=defaultState();save();render();switchScreen('dashboardScreen');notify('Dados apagados.')}});
