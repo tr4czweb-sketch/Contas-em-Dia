@@ -38,7 +38,7 @@
     .primary-btn{background:#3a443e;color:#f4f6f4;box-shadow:0 6px 14px #0003}
     .secondary-btn{border-color:#39423c;background:#242b26;color:#e2e8e3}
     .danger-btn{border-color:#65383c;background:#382326;color:#ff9aa0}
-    .bottom-nav{background:#151a17ed;border-color:var(--line);grid-template-columns:repeat(4,1fr)}
+    .bottom-nav{background:#151a17ed;border-color:var(--line);grid-template-columns:repeat(3,1fr)}
     .nav-btn{color:#89948d}
     .nav-btn.active{color:#e4eae5;background:#2a332d}
     .page-title p,.list-caption{color:var(--muted)}
@@ -121,14 +121,15 @@
     </section>
     <section class="screen" id="entriesScreen">
       <div class="page-title"><h2>Movimentações</h2><p>Acompanhe suas contas e os pagamentos realizados.</p></div>
-      <div class="toolbar"><div class="search"><input id="entrySearch" type="search" placeholder="Buscar pessoa ou descrição…"></div><button class="primary-btn" id="newEntryBtn">＋ Nova</button></div>
+      <div class="month-picker" aria-label="Filtrar contas por mês"><button class="month-arrow" id="entryMonthPrev" aria-label="Mês anterior">‹</button><div class="month-strip" id="entryMonthStrip"></div><button class="month-arrow" id="entryMonthNext" aria-label="Próximo mês">›</button></div><div class="month-caption" id="entryMonthCaption"></div><div class="toolbar"><div class="search"><input id="entrySearch" type="search" placeholder="Buscar pessoa ou descrição…"></div><button class="primary-btn" id="newEntryBtn">＋ Nova</button></div>
       <div class="filters" id="entryFilters"><button class="filter active" data-filter="all">Todas</button><button class="filter" data-filter="in">Me devem</button><button class="filter" data-filter="out">Eu devo</button><button class="filter" data-filter="open">Em aberto</button><button class="filter" data-filter="paid">Quitadas</button></div>
       <div class="list-caption" id="entryCountLabel">0 lançamentos</div>
       <div class="panel" id="entriesList"></div>
     </section>
     <section class="screen" id="futureScreen">
-      <div class="page-title"><h2>Lançamentos futuros</h2><p>Parcelas de compras com data para terminar. Contas recorrentes contínuas não aparecem aqui.</p></div>
-      <div class="list-caption">As parcelas previstas não entram no total em aberto até a data de vencimento.</div>
+      <div class="page-title"><h2>Faturas</h2><p>Veja as cobranças recorrentes e parcelas previstas de cada mês.</p></div>
+      <div class="month-picker" aria-label="Filtrar faturas por mês"><button class="month-arrow" id="invoiceMonthPrev" aria-label="Mês anterior">‹</button><div class="month-strip" id="invoiceMonthStrip"></div><button class="month-arrow" id="invoiceMonthNext" aria-label="Próximo mês">›</button></div><div class="month-caption" id="invoiceMonthCaption"></div>
+      <div class="list-caption">Inclui contas recorrentes e parcelas com data final. As cobranças aparecem no mês de vencimento.</div>
       <div class="panel" id="futureList"></div>
     </section>
     <section class="screen" id="settingsScreen">
@@ -139,14 +140,14 @@
         <div class="settings-card"><strong>Privacidade</strong><p>Este app não pede login e não conecta a bancos. As informações são armazenadas localmente neste navegador. Elas não são sincronizadas automaticamente entre aparelhos.</p></div>
         <div class="settings-card"><strong>Apagar os dados</strong><p>Apaga todos os lançamentos e pagamentos salvos neste aparelho. Faça um backup antes.</p><div class="settings-actions"><button class="danger-btn" id="clearBtn">Apagar todos os dados</button></div></div>
       </div>
-      <div class="app-footer">Contas em Dia • versão 3.6</div>
+      <div class="app-footer">Contas em Dia • versão 3.8</div>
     </section>
   </main>
   <nav class="bottom-nav" aria-label="Navegação principal">
     <button class="nav-btn active" data-screen="dashboardScreen"><span class="nav-icon">⌂</span>Resumo</button>
     <button class="nav-btn" data-screen="entriesScreen"><span class="nav-icon">▤</span>Contas</button>
-    <button class="nav-btn" data-screen="futureScreen"><span class="nav-icon">◷</span>Futuras</button>
-    <button class="nav-btn" data-screen="settingsScreen"><span class="nav-icon">⚙</span>Ajustes</button>
+    <button class="nav-btn" data-screen="futureScreen"><span class="nav-icon">▣</span>Faturas</button>
+    
   </nav>
   <button class="fab" id="fab" aria-label="Adicionar lançamento">＋</button>
 </div>
@@ -205,6 +206,27 @@
     }
     if(changed)save();
   }
+  // Materializa as parcelas do mês selecionado, inclusive as futuras, para que o filtro mensal mostre a previsão correta.
+  function ensureRecurringThroughMonth(monthKey){
+    const [year,month]=monthKey.split('-').map(Number);
+    const monthEnd=`${year}-${String(month).padStart(2,'0')}-${String(new Date(year,month,0).getDate()).padStart(2,'0')}`;
+    let changed=false;
+    const roots=state.entries.filter(e=>!e.occurrenceDate&&e.seriesId&&['weekly','monthly','yearly'].includes(e.recurring)&&e.nextOccurrenceDate);
+    for(const root of roots){
+      let next=root.nextOccurrenceDate,guard=0;
+      while(next&&next<=monthEnd&&(!root.endDate||next<=root.endDate)&&guard++<600){
+        const exists=state.entries.some(e=>e.seriesId===root.seriesId&&e.occurrenceDate===next);
+        if(!exists){
+          state.entries.push({id:uid(),seriesId:root.seriesId,occurrenceDate:next,personName:root.personName,direction:root.direction,description:root.description,amount:root.amount,date:next,endDate:root.endDate||null,recurring:'none',payments:[]});
+          changed=true;
+        }
+        const following=addPeriod(next,root.recurring);
+        next=root.endDate&&following>root.endDate?null:following;
+      }
+      if(root.nextOccurrenceDate!==next){root.nextOccurrenceDate=next;changed=true;}
+    }
+    if(changed)save();
+  }
   const recurrenceLabel=f=>({weekly:'Semanal',monthly:'Mensal',yearly:'Anual'}[f]||'');
   function seriesInfo(entry){
     if(!entry||!entry.seriesId)return null;
@@ -249,22 +271,18 @@
   function monthDate(key){const [y,m]=key.split('-').map(Number);return new Date(y,m-1,1)}
   function shiftMonth(key,delta){const d=monthDate(key);d.setMonth(d.getMonth()+delta);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`}
   function monthLabel(key,short=false){return monthDate(key).toLocaleDateString('pt-BR',{month:short?'short':'long',year:'numeric'}).replace(' de ',' ').replace('.', '')}
-  function renderMonthPicker(){const months=[];for(let i=-4;i<=4;i++)months.push(shiftMonth(selectedMonth,i));$('monthStrip').innerHTML=months.map(m=>`<button class="month-chip ${m===selectedMonth?'active':''}" data-month="${m}">${esc(monthLabel(m,true))}</button>`).join('');$('monthStrip').querySelectorAll('[data-month]').forEach(b=>b.addEventListener('click',()=>{selectedMonth=b.dataset.month;renderDashboard()}));$('monthCaption').textContent=`Exibindo somente os lançamentos de ${monthLabel(selectedMonth)}.`;const active=$('monthStrip').querySelector('.month-chip.active');if(active)active.scrollIntoView({block:'nearest',inline:'center'});}
+  function renderMonthStrip(stripId,captionId){const strip=$(stripId);if(!strip)return;const months=[];for(let i=-4;i<=4;i++)months.push(shiftMonth(selectedMonth,i));strip.innerHTML=months.map(m=>`<button class="month-chip ${m===selectedMonth?'active':''}" data-month="${m}">${esc(monthLabel(m,true))}</button>`).join('');strip.querySelectorAll('[data-month]').forEach(b=>b.addEventListener('click',()=>{selectedMonth=b.dataset.month;render()}));if($(captionId))$(captionId).textContent=`Exibindo somente ${monthLabel(selectedMonth)}.`;const active=strip.querySelector('.month-chip.active');if(active)active.scrollIntoView({block:'nearest',inline:'center'});}
+  function renderMonthPicker(){renderMonthStrip('monthStrip','monthCaption');}
   function render(){renderDashboard();renderEntries();renderFuture()}
-  function renderDashboard(){renderMonthPicker();const monthEntries=state.entries.filter(e=>(e.date||'').slice(0,7)===selectedMonth);const open=monthEntries.filter(e=>!isPaid(e));const incoming=open.filter(e=>e.direction==='in'),outgoing=open.filter(e=>e.direction==='out');const inc=incoming.reduce((s,e)=>s+remaining(e),0),out=outgoing.reduce((s,e)=>s+remaining(e),0);$('totalReceive').textContent=money(inc);$('totalPay').textContent=money(out);$('netBalance').textContent=money(inc-out);$('receiveCount').textContent=`${incoming.length} ${incoming.length===1?'conta':'contas'} em aberto`;$('payCount').textContent=`${outgoing.length} ${outgoing.length===1?'conta':'contas'} em aberto`;
+  function renderDashboard(){ensureRecurringThroughMonth(selectedMonth);renderMonthPicker();const monthEntries=state.entries.filter(e=>(e.date||'').slice(0,7)===selectedMonth);const open=monthEntries.filter(e=>!isPaid(e));const incoming=open.filter(e=>e.direction==='in'),outgoing=open.filter(e=>e.direction==='out');const inc=incoming.reduce((s,e)=>s+remaining(e),0),out=outgoing.reduce((s,e)=>s+remaining(e),0);$('totalReceive').textContent=money(inc);$('totalPay').textContent=money(out);$('netBalance').textContent=money(inc-out);$('receiveCount').textContent=`${incoming.length} ${incoming.length===1?'conta':'contas'} em aberto`;$('payCount').textContent=`${outgoing.length} ${outgoing.length===1?'conta':'contas'} em aberto`;
     const now=new Date();$('todayLabel').textContent=now.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}).toUpperCase();$('greeting').textContent=now.getHours()<12?'Bom dia!':now.getHours()<18?'Boa tarde!':'Boa noite!';
     const recent=[...monthEntries].sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,5);$('recentList').innerHTML=recent.length?recent.map(entryHtml).join(''):emptyHtml(`Nenhum lançamento em ${monthLabel(selectedMonth)}`,'Escolha outro mês na barra acima ou adicione um lançamento para este período.','＋ Adicionar lançamento','data-empty-add');$('recentList').querySelectorAll('[data-entry]').forEach(el=>el.addEventListener('click',()=>openDetail(el.dataset.entry)));$('recentList').querySelectorAll('[data-empty-add]').forEach(el=>el.addEventListener('click',openNewEntry));
   }
-  function renderFuture(){
-    const future=[];const roots=state.entries.filter(e=>!e.occurrenceDate&&e.seriesId&&e.endDate&&['weekly','monthly','yearly'].includes(e.recurring));
-    for(const root of roots){let next=root.nextOccurrenceDate||addPeriod(root.date,root.recurring),guard=0;while(next&&next>today()&&(!root.endDate||next<=root.endDate)&&guard++<24){future.push({root,date:next});next=addPeriod(next,root.recurring);}}
-    future.sort((a,b)=>a.date.localeCompare(b.date));const shown=future.slice(0,12);
-    $('futureList').innerHTML=shown.length?shown.map(({root,date})=>{const name=personName(root),initial=(name.trim()[0]||'?').toLocaleUpperCase('pt-BR'),kind=root.direction==='in'?'amount-in':'amount-out',symbol=root.direction==='in'?'+':'−',label=root.direction==='in'?'Vai receber':'Vai pagar';return `<div class="entry-row" data-entry="${esc(root.id)}" role="button" tabindex="0"><div class="avatar">${esc(initial)}</div><div class="entry-main"><strong>${esc(name)}</strong><small>${esc(root.description||'Sem descrição')} · ${label} em ${dateFmt(date)}</small></div><div class="entry-side"><strong class="${kind}">${symbol} ${money(root.amount)}</strong><small><span class="status-pill status-open">PREVISTA</span></small></div></div>`}).join(''): '<div class="empty"><div class="empty-icon">◷</div><strong>Nenhuma parcela futura</strong><p>As próximas parcelas das contas semanais, mensais ou anuais aparecerão aqui.</p></div>';
-    $('futureList').querySelectorAll('[data-entry]').forEach(el=>el.addEventListener('click',()=>openDetail(el.dataset.entry)));
-  }
-  function entryHtml(e){const rem=remaining(e),st=status(e),name=personName(e),initial=(name.trim()[0]||'?').toLocaleUpperCase('pt-BR'),kind=e.direction==='in'?'amount-in':'amount-out',symbol=e.direction==='in'?'+':'−';const meta=st==='paid'?'Quitada':dateFmt(e.date);return `<div class="entry-row" data-entry="${esc(e.id)}" role="button" tabindex="0"><div class="avatar">${esc(initial)}</div><div class="entry-main"><strong>${esc(name)}</strong><small>${esc(e.description||'Sem descrição')} · ${esc(meta)}</small></div><div class="entry-side"><strong class="${kind}">${symbol} ${money(rem)}</strong><small>${st==='paid'?'<span class="status-pill status-paid">QUITADA</span>':'<span class="status-pill status-open">EM ABERTO</span>'}</small></div></div>`}
+  function renderFuture(){ensureRecurringThroughMonth(selectedMonth);renderMonthStrip('invoiceMonthStrip','invoiceMonthCaption');const invoices=state.entries.filter(e=>(e.date||'').slice(0,7)===selectedMonth&&e.seriesId);invoices.sort((a,b)=>(a.date||'').localeCompare(b.date||''));$('futureList').innerHTML=invoices.length?invoices.map(entryHtml).join(''):`<div class="empty"><div class="empty-icon">▣</div><strong>Nenhuma fatura em ${esc(monthLabel(selectedMonth))}</strong><p>As cobranças recorrentes e parcelas com vencimento neste mês aparecerão aqui.</p></div>`;$('futureList').querySelectorAll('[data-entry]').forEach(el=>el.addEventListener('click',()=>openDetail(el.dataset.entry)));}
+  function installmentProgress(entry){if(!entry?.seriesId)return null;const root=state.entries.find(x=>x.seriesId===entry.seriesId&&!x.occurrenceDate);if(!root||!root.endDate||!['weekly','monthly','yearly'].includes(root.recurring))return null;let total=0,date=root.date,guard=0;while(date&&date<=root.endDate&&guard++<600){total++;date=addPeriod(date,root.recurring);}const paid=state.entries.filter(x=>x.seriesId===entry.seriesId&&isPaid(x)).length;return total?{paid:Math.min(paid,total),total}:null;}
+  function entryHtml(e){const rem=remaining(e),st=status(e),name=personName(e),initial=(name.trim()[0]||'?').toLocaleUpperCase('pt-BR'),kind=e.direction==='in'?'amount-in':'amount-out',symbol=e.direction==='in'?'+':'−',progress=installmentProgress(e),display=st==='paid'?Number(e.amount)||0:rem;const meta=st==='paid'?'Quitada neste mês':dateFmt(e.date);const progressText=progress?`<span class="status-pill status-open">${progress.paid}/${progress.total} pagas</span>`:'';return `<div class="entry-row" data-entry="${esc(e.id)}" role="button" tabindex="0"><div class="avatar">${esc(initial)}</div><div class="entry-main"><strong>${esc(name)}</strong><small>${esc(e.description||'Sem descrição')} · ${esc(meta)}</small></div><div class="entry-side"><strong class="${kind}">${symbol} ${money(display)}</strong><small>${st==='paid'?'<span class="status-pill status-paid">QUITADA ESTE MÊS</span>': '<span class="status-pill status-open">EM ABERTO</span>'} ${progressText}</small></div></div>`}
   function emptyHtml(title,desc,button='Adicionar',attr='data-empty-add'){return `<div class="empty"><div class="empty-icon">☷</div><strong>${esc(title)}</strong><p>${esc(desc)}</p><button class="primary-btn" ${attr}>${esc(button)}</button></div>`}
-  function renderEntries(){const q=$('entrySearch').value.trim().toLocaleLowerCase('pt-BR');let arr=[...state.entries].filter(e=>{const match=currentFilter==='all'||(currentFilter==='in'&&e.direction==='in')||(currentFilter==='out'&&e.direction==='out')||(currentFilter==='open'&&!isPaid(e))||(currentFilter==='paid'&&isPaid(e));return match&&(`${personName(e)} ${e.description||''}`.toLocaleLowerCase('pt-BR').includes(q))});arr.sort((a,b)=>(b.date||'').localeCompare(a.date||''));$('entryCountLabel').textContent=`${arr.length} ${arr.length===1?'lançamento':'lançamentos'}`;$('entriesList').innerHTML=arr.length?arr.map(entryHtml).join(''):emptyHtml('Nada por aqui','Nenhum lançamento corresponde a esta busca ou filtro.','＋ Nova conta','data-empty-add');$('entriesList').querySelectorAll('[data-entry]').forEach(el=>el.addEventListener('click',()=>openDetail(el.dataset.entry)));$('entriesList').querySelectorAll('[data-empty-add]').forEach(el=>el.addEventListener('click',openNewEntry))}
+  function renderEntries(){ensureRecurringThroughMonth(selectedMonth);renderMonthStrip('entryMonthStrip','entryMonthCaption');const q=$('entrySearch').value.trim().toLocaleLowerCase('pt-BR');let arr=[...state.entries].filter(e=>{const inMonth=(e.date||'').slice(0,7)===selectedMonth;const match=currentFilter==='all'||(currentFilter==='in'&&e.direction==='in')||(currentFilter==='out'&&e.direction==='out')||(currentFilter==='open'&&!isPaid(e))||(currentFilter==='paid'&&isPaid(e));return inMonth&&match&&(`${personName(e)} ${e.description||''}`.toLocaleLowerCase('pt-BR').includes(q))});arr.sort((a,b)=>(b.date||'').localeCompare(a.date||''));$('entryCountLabel').textContent=`${arr.length} ${arr.length===1?'conta':'contas'} em ${monthLabel(selectedMonth)}`;$('entriesList').innerHTML=arr.length?arr.map(entryHtml).join(''):emptyHtml('Nenhuma conta neste mês','Escolha outro mês na barra acima ou adicione uma conta para este período.','＋ Nova conta','data-empty-add');$('entriesList').querySelectorAll('[data-entry]').forEach(el=>el.addEventListener('click',()=>openDetail(el.dataset.entry)));$('entriesList').querySelectorAll('[data-empty-add]').forEach(el=>el.addEventListener('click',openNewEntry))}
   function switchScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id===id));document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.screen===id));$('fab').classList.toggle('hidden',id==='settingsScreen');if(id==='settingsScreen')$('fab').classList.add('hidden');window.scrollTo({top:0,behavior:'smooth'})}
   function updateEndDateField(){
     const recurring=$('entryRecurring').value!=='none';
@@ -280,7 +298,7 @@
     const frequency=recurrenceLabel(root.recurring)||'Não se repete';
     const period=root.endDate?`${dateFmt(root.date)} até ${dateFmt(root.endDate)}`:(root.recurring!=='none'?'Recorrente · sem data final':'Sem data final');
     const installmentBox=series?`<div class="meta-box"><small>Parcelas restantes</small><strong>${series.remaining===null?'Sem limite':`${series.remaining} ${series.remaining===1?'parcela':'parcelas'}`}</strong></div>${series.next?`<div class="meta-box"><small>Próxima parcela</small><strong>${dateFmt(series.next)}</strong></div>`:''}`:'';
-    $('detailContent').innerHTML=`<div class="detail-amount"><strong class="${e.direction==='in'?'amount-in':'amount-out'}">${money(rem)}</strong><span>${isPaid(e)?'Conta quitada':`Falta ${e.direction==='in'?'receber':'pagar'} de ${money(e.amount)}`}</span></div><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><strong style="font-size:14px">${esc(personName(e))}</strong><div style="font-size:11px;color:var(--muted);margin-top:4px">${esc(e.description||'Sem descrição')}</div></div><span class="status-pill ${st==='paid'?'status-paid':'status-open'}">${st==='paid'?'QUITADA':'EM ABERTO'}</span></div><div class="detail-meta"><div class="meta-box"><small>Tipo</small><strong>${kind}</strong></div><div class="meta-box"><small>Data</small><strong>${dateFmt(e.date)}</strong></div><div class="meta-box"><small>Valor inicial</small><strong>${money(e.amount)}</strong></div><div class="meta-box"><small>Já pago</small><strong>${money(paidTotal(e))}</strong></div><div class="meta-box"><small>Repetição</small><strong>${frequency}</strong></div>${series?`<div class="meta-box"><small>Período</small><strong>${period}</strong></div>${installmentBox}`:e.endDate?`<div class="meta-box"><small>Período</small><strong>${period}</strong></div>`:''}</div><div class="history-title">Pagamentos</div>${pays.length?pays.map(p=>`<div class="payment-line"><span>${dateFmt(p.date)}${p.note?' · '+esc(p.note):''}</span><span>${money(p.amount)}</span></div>`).join(''):'<div class="list-caption">Nenhum pagamento registrado.</div>'}<div class="modal-actions">${rem>0.001?'<button class="primary-btn" id="detailPay">＋ Registrar pagamento</button>':''}<button class="secondary-btn" id="detailEdit">Editar</button><button class="danger-btn" id="detailDelete">Excluir</button></div>`;
+    $('detailContent').innerHTML=`<div class="detail-amount"><strong class="${e.direction==='in'?'amount-in':'amount-out'}">${money(isPaid(e)?e.amount:rem)}</strong><span>${isPaid(e)?'Parcela quitada neste mês':`Falta ${e.direction==='in'?'receber':'pagar'} de ${money(e.amount)}`}</span></div><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><strong style="font-size:14px">${esc(personName(e))}</strong><div style="font-size:11px;color:var(--muted);margin-top:4px">${esc(e.description||'Sem descrição')}</div></div><span class="status-pill ${st==='paid'?'status-paid':'status-open'}">${st==='paid'?'QUITADA':'EM ABERTO'}</span></div><div class="detail-meta"><div class="meta-box"><small>Tipo</small><strong>${kind}</strong></div><div class="meta-box"><small>Data</small><strong>${dateFmt(e.date)}</strong></div><div class="meta-box"><small>Valor inicial</small><strong>${money(e.amount)}</strong></div><div class="meta-box"><small>Já pago</small><strong>${money(paidTotal(e))}</strong></div><div class="meta-box"><small>Repetição</small><strong>${frequency}</strong></div>${series?`<div class="meta-box"><small>Período</small><strong>${period}</strong></div>${installmentBox}`:e.endDate?`<div class="meta-box"><small>Período</small><strong>${period}</strong></div>`:''}</div><div class="history-title">Pagamentos</div>${pays.length?pays.map(p=>`<div class="payment-line"><span>${dateFmt(p.date)}${p.note?' · '+esc(p.note):''}</span><span>${money(p.amount)}</span></div>`).join(''):'<div class="list-caption">Nenhum pagamento registrado.</div>'}<div class="modal-actions">${rem>0.001?'<button class="primary-btn" id="detailPay">＋ Registrar pagamento</button>':''}<button class="secondary-btn" id="detailEdit">Editar</button><button class="danger-btn" id="detailDelete">Excluir</button></div>`;
     $('detailEdit').addEventListener('click',()=>editEntry(id));
     $('detailDelete').addEventListener('click',()=>{if(confirm('Excluir esta conta e seu histórico de pagamentos?')){state.entries=state.entries.filter(x=>x.id!==id);save();closeModal('detailModal');render();notify('Conta excluída.')}});
     if(rem>0.001)$('detailPay').addEventListener('click',()=>openPayment(id));
@@ -320,7 +338,7 @@
     generateRecurring();save();closeModal('entryModal');render();notify(editId?'Conta atualizada!':'Conta salva!');
   });
   $('paymentForm').addEventListener('submit',e=>{e.preventDefault();const id=$('paymentEntryId').value,item=state.entries.find(x=>x.id===id),amount=parseMoney($('paymentAmount').value);if(!item)return;if(!Number.isFinite(amount)||amount<=0){notify('Informe um valor válido.');return}if(amount>remaining(item)+0.001){notify('O pagamento não pode ser maior que o valor que falta.');return}item.payments=item.payments||[];item.payments.push({id:uid(),amount,date:$('paymentDate').value||today(),note:$('paymentNote').value.trim()});save();closeModal('paymentModal');render();openDetail(id);notify(isPaid(item)?'Conta quitada!':'Pagamento registrado!')});
-  $('monthPrev').addEventListener('click',()=>{selectedMonth=shiftMonth(selectedMonth,-1);renderDashboard()});$('monthNext').addEventListener('click',()=>{selectedMonth=shiftMonth(selectedMonth,1);renderDashboard()});
+  ['monthPrev','entryMonthPrev','invoiceMonthPrev'].forEach(id=>$(id).addEventListener('click',()=>{selectedMonth=shiftMonth(selectedMonth,-1);render()}));['monthNext','entryMonthNext','invoiceMonthNext'].forEach(id=>$(id).addEventListener('click',()=>{selectedMonth=shiftMonth(selectedMonth,1);render()}));
   document.querySelectorAll('.nav-btn').forEach(b=>b.addEventListener('click',()=>switchScreen(b.dataset.screen)));
   $('quickReceive').addEventListener('click',()=>openNewEntry('in'));$('quickPay').addEventListener('click',()=>openNewEntry('out'));$('newEntryBtn').addEventListener('click',()=>openNewEntry('in'));$('fab').addEventListener('click',()=>openNewEntry('in'));$('seeAll').addEventListener('click',()=>switchScreen('entriesScreen'));$('entrySearch').addEventListener('input',renderEntries);
   $('entryFilters').querySelectorAll('[data-filter]').forEach(b=>b.addEventListener('click',()=>{currentFilter=b.dataset.filter;$('entryFilters').querySelectorAll('.filter').forEach(x=>x.classList.toggle('active',x===b));renderEntries()}));
