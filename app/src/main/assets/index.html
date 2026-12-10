@@ -126,10 +126,11 @@
   @media(min-width:700px){.content{max-width:760px}.topbar{padding-left:max(24px,calc((100vw - 760px)/2));padding-right:max(24px,calc((100vw - 760px)/2))}}
   <style id="v52-refinements">
     #entriesScreen{display:none!important}#futureScreen{display:none!important}#futureScreen.active{display:block!important}
-    .topline{display:flex;align-items:center;justify-content:space-between;gap:10px}.home-top-btn{flex:none}.brand{margin-right:auto}.top-actions{display:flex;gap:8px}
+    .topline{display:flex;align-items:center;justify-content:space-between;gap:9px}.home-top-btn{flex:none}.brand{margin-right:auto;min-width:0}.top-actions{display:flex;gap:8px}.top-search{flex:0 1 126px;width:126px;min-width:78px;position:relative}.top-search input{width:100%;height:39px;border:1px solid #333;border-radius:12px;background:#111;color:#fff;padding:8px 8px 8px 29px;font-size:12px;outline:none}.top-search input::placeholder{color:#999}.top-search:before{content:"⌕";position:absolute;left:9px;top:6px;color:#999;font-size:19px;pointer-events:none}.top-search input:focus{border-color:#777}.topbar .search:before{top:6px}
     .series-progress{height:5px;background:#333;border-radius:9px;overflow:hidden;margin:7px 0 4px;max-width:180px}.series-progress span{display:block;height:100%;background:#eee;border-radius:9px}
     .grouped-series{cursor:pointer}.grouped-series:active{background:#171717}
     #homeFutureList .entry-row:nth-child(n+4){display:none}
+    @media(max-width:390px){.brand h1{font-size:16px}.brand small{font-size:10px}.top-search{flex-basis:100px;width:100px;min-width:70px}.topline{gap:7px}.home-top-btn,.top-actions .icon-btn{width:36px;height:36px}}
   </style>
 </head>
 <body>
@@ -137,7 +138,7 @@
   <header class="topbar">
     <div class="topline">
       <div class="brand"><div class="brandmark"><img src="icon-192.png" alt=""></div><div><h1>Contas em Dia</h1><small>Seu controle pessoal</small></div></div>
-      <button class="icon-btn home-top-btn" id="homeBtn" title="Início" aria-label="Início">⌂</button><div class="top-actions"><button class="icon-btn" id="settingsBtn" title="Configurações e backup" aria-label="Configurações e backup">⚙</button></div>
+      <div class="top-search search"><input id="entrySearch" type="search" placeholder="Buscar" aria-label="Buscar dívidas"></div><button class="icon-btn home-top-btn" id="homeBtn" title="Início" aria-label="Início">⌂</button><div class="top-actions"><button class="icon-btn" id="settingsBtn" title="Configurações e backup" aria-label="Configurações e backup">⚙</button></div>
     </div>
     <div class="welcome" id="welcomeBlock"><div class="eyebrow" id="todayLabel">SEU RESUMO</div><h2 id="greeting">Vamos deixar tudo em dia.</h2><p id="welcomeSubtitle">Veja quem deve a você e o que você deve.</p></div>
   </header>
@@ -160,11 +161,9 @@
         <button class="quick pay" id="quickPayLegacy"><span class="qicon">−</span><span><strong>Eu devo</strong><span>Registrar o que você deve</span></span></button>
       </div></div>
       <div class="section-head"><h3>Dívidas do mês</h3><span class="list-caption" id="entryCountLabel">0 lançamentos</span></div>
-      <div class="toolbar"><div class="search"><input id="entrySearch" type="search" placeholder="Buscar" aria-label="Buscar lançamentos"></div></div>
       <div class="filters" id="entryFilters"><button class="filter active" data-filter="all">Todos</button><button class="filter" data-filter="in">Me devem</button><button class="filter" data-filter="out">Eu devo</button><button class="filter" data-filter="open">Em aberto</button><button class="filter" data-filter="paid">Pagas</button></div>
       <div class="panel" id="entriesList"></div>
       <div class="section-head"><h3 id="openFutureHeading" role="button" tabindex="0">Próximas parcelas</h3><button class="text-button" id="openFuturePage">Ver todas ›</button></div><div class="panel" id="homeFutureList"></div>
-      <div id="recentSection" class="dashboard-hidden"><div class="panel" id="recentList"></div></div>
       <div class="app-footer">Seus lançamentos ficam salvos neste aparelho.</div>
     </section>
     <section class="screen" id="entriesScreen" aria-hidden="true">
@@ -283,7 +282,7 @@
 
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const parseMoney=s=>{let v=String(s||'').trim().replace(/\s/g,'').replace(/R\$/i,'');if(v.includes(','))v=v.replace(/\./g,'').replace(',','.');const n=Number(v);return Number.isFinite(n)?Math.round(n*100)/100:NaN};
-  const defaultState=()=>({entries:[],preferences:{layout:'balanced',name:'',greetingMode:'name',showReceive:true,showPay:true,showNet:true,showQuick:true,showRecent:true,sortOrder:'custom',futureSection:true}});
+  const defaultState=()=>({entries:[],preferences:{layout:'balanced',name:'',greetingMode:'name',showReceive:true,showPay:true,showNet:true,showQuick:true,sortOrder:'custom',futureSection:true}});
   let state=loadState(),currentFilter='all',pendingDirection='in',toastTimer,selectedMonth=today().slice(0,7);
   function loadState(){
     try{
@@ -320,7 +319,7 @@
     const d=defaultState().preferences;state.preferences={...d,...(state.preferences||{})};const pref=state.preferences;
     const dashboard=$('dashboardScreen');dashboard.classList.remove('dashboard-layout-minimal','dashboard-layout-balanced','dashboard-layout-detailed');dashboard.classList.add('dashboard-layout-balanced');
     $('summaryReceive').classList.remove('dashboard-hidden');$('summaryPay').classList.remove('dashboard-hidden');$('summaryNet').classList.remove('dashboard-hidden');
-    $('quickSection').classList.add('dashboard-hidden');$('recentSection').classList.remove('dashboard-hidden');
+    $('quickSection').classList.add('dashboard-hidden');
     const name=(pref.name||'').trim();
     $('welcomeBlock').classList.remove('dashboard-hidden');$('todayLabel').classList.add('dashboard-hidden');
     $('greeting').textContent=name?`Olá, ${name}!`:'Seu controle financeiro';
@@ -328,10 +327,9 @@
     $('welcomeSubtitle').textContent='Veja quem deve a você e o que você deve.';
   }
   function syncPreferenceControls(){const p={...defaultState().preferences,...(state.preferences||{})};$('profileName').value=p.name||'';}
-  function savePreferences(){const p=state.preferences||{};p.layout='balanced';p.showReceive=true;p.showPay=true;p.showNet=true;p.showRecent=true;p.sortOrder='custom';p.name=$('profileName').value.trim();p.greetingMode='name';state.preferences=p;save();renderDashboard();}
+  function savePreferences(){const p=state.preferences||{};p.layout='balanced';p.showReceive=true;p.showPay=true;p.showNet=true;p.sortOrder='custom';p.name=$('profileName').value.trim();p.greetingMode='name';state.preferences=p;save();renderDashboard();}
   function renderDashboard(){ensureRecurringThroughMonth(selectedMonth);renderMonthPicker();applyPreferences();const monthEntries=state.entries.filter(e=>(e.date||'').slice(0,7)===selectedMonth);const open=monthEntries.filter(e=>!isPaid(e));const incoming=open.filter(e=>e.direction==='in'),outgoing=open.filter(e=>e.direction==='out');const inc=incoming.reduce((s,e)=>s+remaining(e),0),out=outgoing.reduce((s,e)=>s+remaining(e),0);$('totalReceive').textContent=money(inc);$('totalPay').textContent=money(out);$('netBalance').textContent=money(inc-out);$('receiveCount').textContent=`${incoming.length} ${incoming.length===1?'conta':'contas'} em aberto`;$('payCount').textContent=`${outgoing.length} ${outgoing.length===1?'conta':'contas'} em aberto`;
     const now=new Date();$('todayLabel').textContent=now.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}).toUpperCase();
-    const recent=[...monthEntries].sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,5);$('recentList').innerHTML=recent.length?recent.map(entryHtml).join(''):emptyHtml(`Nenhum lançamento em ${monthLabel(selectedMonth)}`,'Escolha outro mês na barra acima ou adicione um lançamento para este período.','＋ Adicionar lançamento','data-empty-add');$('recentList').querySelectorAll('[data-entry]').forEach(el=>el.addEventListener('click',()=>openDetail(el.dataset.entry)));$('recentList').querySelectorAll('[data-empty-add]').forEach(el=>el.addEventListener('click',openNewEntry));
   }
   function finiteSeriesGroups(){
     const roots=state.entries.filter(e=>!e.occurrenceDate&&e.seriesId&&!!e.endDate&&['weekly','monthly','yearly'].includes(e.recurring));
