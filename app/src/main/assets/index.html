@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#111513">
+  <meta name="theme-color" content="#000000">
   <meta name="description" content="Anote de forma simples quem deve a você e quem você deve.">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon-192.png">
@@ -86,6 +86,38 @@
     .month-caption{font-size:11px;color:#9eaaa2;margin:0 2px 12px}
     @media(max-width:520px){.summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.summary-card:last-child{grid-column:1/-1}.topbar{border-radius:0 0 22px 22px}.welcome{margin-top:22px}}
 
+
+    /* v4.0: AMOLED puro e layouts selecionáveis */
+    :root{color-scheme:dark;--bg:#000000;--card:#101010;--ink:#f3f5f3;--muted:#929a94;--line:#252925;--navy:#000000;--navy2:#101010;--shadow:0 8px 24px rgba(0,0,0,.42);--purple:#aeb8b1}
+    html,body{background:#000!important;color:var(--ink)}
+    .topbar{background:#000;border-radius:0 0 22px 22px;border-bottom:1px solid #171b18}
+    .summary-card,.panel{background:#101010;box-shadow:none;border:1px solid #191e1a}
+    .summary-card.dark{background:#101010;color:var(--ink)}
+    .bottom-nav{background:#000f;border-top:1px solid #202520;backdrop-filter:blur(18px)}
+    .modal{background:#101010}.field input,.field select,.field textarea{background:#090b09}
+    .welcome{margin-top:20px}.welcome h2{font-size:24px}
+    .dashboard-layout-minimal .welcome{margin-top:12px}
+    .dashboard-layout-minimal .summary-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .dashboard-layout-minimal .summary-card{padding:12px;border-radius:14px}
+    .dashboard-layout-minimal .summary-card.dark{grid-column:1/-1}
+    .dashboard-layout-minimal .quick{min-height:60px;padding:11px}
+    .dashboard-layout-minimal .section-head{margin-top:20px}
+    .dashboard-layout-detailed .summary-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+    .dashboard-layout-detailed .summary-card{padding:19px 16px;min-height:118px}
+    .dashboard-layout-detailed .sum-value{font-size:clamp(19px,3.5vw,26px)}
+    .dashboard-layout-detailed .welcome{margin-top:28px}
+    .dashboard-layout-balanced .summary-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    .dashboard-layout-balanced .summary-card.dark{grid-column:1/-1}
+    .dashboard-layout-balanced .summary-card{padding:15px}
+    .dashboard-layout-balanced .welcome{margin-top:20px}
+    .dashboard-hidden{display:none!important}
+    .settings-choice{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+    .settings-choice button{flex:1;min-width:90px;border:1px solid #303832;background:#171c18;color:#aeb8b1;padding:11px 8px;border-radius:12px;font-size:11px;font-weight:750}
+    .settings-choice button.active{background:#26372c;border-color:#47775a;color:#8ce0ad}
+    .settings-note{font-size:10px;color:var(--muted);line-height:1.5;margin-top:6px}
+    .settings-input{width:100%;border:1px solid #303832;background:#090b09;color:#f3f5f3;padding:12px;border-radius:12px;font:inherit;font-size:13px}
+    @media(max-width:520px){.dashboard-layout-detailed .summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-layout-detailed .summary-card.dark{grid-column:1/-1}}
+
   </style>
 </head>
 <body>
@@ -95,7 +127,7 @@
       <div class="brand"><div class="brandmark">↔</div><div><h1>Contas em Dia</h1><small>Seu controle pessoal</small></div></div>
       <div class="top-actions"><button class="icon-btn" id="installBtn" title="Instalar aplicativo" aria-label="Instalar aplicativo">⇩</button><button class="icon-btn" id="settingsBtn" title="Backup e configurações" aria-label="Backup e configurações">⚙</button></div>
     </div>
-    <div class="welcome"><div class="eyebrow" id="todayLabel">SEU RESUMO</div><h2 id="greeting">Vamos deixar tudo em dia.</h2><p>Veja quem deve a você e o que você deve.</p></div>
+    <div class="welcome" id="welcomeBlock"><div class="eyebrow" id="todayLabel">SEU RESUMO</div><h2 id="greeting">Vamos deixar tudo em dia.</h2><p id="welcomeSubtitle">Veja quem deve a você e o que você deve.</p></div>
   </header>
   <main class="content">
     <section class="screen active" id="dashboardScreen">
@@ -106,17 +138,17 @@
       </div>
       <div class="month-caption" id="monthCaption">Exibindo lançamentos do mês selecionado</div>
       <div class="summary-grid">
-        <div class="summary-card"><div class="sum-head"><span class="sum-icon">↙</span> Me devem</div><div class="sum-value amount-in" id="totalReceive">R$ 0,00</div><div class="sum-foot" id="receiveCount">Nada pendente</div></div>
-        <div class="summary-card"><div class="sum-head"><span class="sum-icon">↗</span> Eu devo</div><div class="sum-value amount-out" id="totalPay">R$ 0,00</div><div class="sum-foot" id="payCount">Nada pendente</div></div>
-        <div class="summary-card dark"><div class="sum-head"><span class="sum-icon">＝</span> Saldo líquido</div><div class="sum-value" id="netBalance">R$ 0,00</div><div class="sum-foot">Me devem − Eu devo</div></div>
+        <div class="summary-card" id="summaryReceive"><div class="sum-head"><span class="sum-icon">↙</span> Me devem</div><div class="sum-value amount-in" id="totalReceive">R$ 0,00</div><div class="sum-foot" id="receiveCount">Nada pendente</div></div>
+        <div class="summary-card" id="summaryPay"><div class="sum-head"><span class="sum-icon">↗</span> Eu devo</div><div class="sum-value amount-out" id="totalPay">R$ 0,00</div><div class="sum-foot" id="payCount">Nada pendente</div></div>
+        <div class="summary-card dark" id="summaryNet"><div class="sum-head"><span class="sum-icon">＝</span> Saldo líquido</div><div class="sum-value" id="netBalance">R$ 0,00</div><div class="sum-foot">Me devem − Eu devo</div></div>
       </div>
-      <div class="section-head"><h3>Adicionar lançamento</h3></div>
+      <div id="quickSection"><div class="section-head"><h3>Adicionar lançamento</h3></div>
       <div class="quick-actions">
         <button class="quick receive" id="quickReceive"><span class="qicon">＋</span><span><strong>Me devem</strong><span>Registrar quem deve a você</span></span></button>
         <button class="quick pay" id="quickPay"><span class="qicon">−</span><span><strong>Eu devo</strong><span>Registrar o que você deve</span></span></button>
-      </div>
-      <div class="section-head"><h3>Movimentações recentes</h3><button class="text-button" id="seeAll">Ver todas →</button></div>
-      <div class="panel" id="recentList"></div>
+      </div></div>
+      <div id="recentSection"><div class="section-head"><h3>Movimentações recentes</h3><button class="text-button" id="seeAll">Ver todas →</button></div>
+      <div class="panel" id="recentList"></div></div>
       <div class="app-footer">Seus lançamentos ficam salvos neste aparelho.</div>
     </section>
     <section class="screen" id="entriesScreen">
@@ -135,12 +167,23 @@
     <section class="screen" id="settingsScreen">
       <div class="page-title"><h2>Dados e ajustes</h2><p>Faça uma cópia das suas anotações, se precisar.</p></div>
       <div class="panel" style="padding:0 16px">
+        <div class="settings-card"><strong>Personalizar tela inicial</strong><p>Escolha um dos três layouts e ajuste quais informações aparecem no Resumo.</p>
+          <div class="settings-choice" id="layoutChoices"><button type="button" data-layout-choice="minimal">Minimalista</button><button type="button" data-layout-choice="balanced">Equilibrado</button><button type="button" data-layout-choice="detailed">Completo</button></div>
+          <div class="field"><label for="profileName">Seu nome (opcional)</label><input class="settings-input" id="profileName" maxlength="35" placeholder="Ex.: Fraga"></div>
+          <div class="field"><label for="greetingMode">Cabeçalho</label><select class="settings-input" id="greetingMode"><option value="name">Mostrar somente o nome</option><option value="auto">Saudação automática</option><option value="hidden">Ocultar saudação</option></select></div>
+          <div class="switch-row"><span>Mostrar “Me devem”</span><input type="checkbox" id="showReceive" checked></div>
+          <div class="switch-row"><span>Mostrar “Eu devo”</span><input type="checkbox" id="showPay" checked></div>
+          <div class="switch-row"><span>Mostrar saldo líquido</span><input type="checkbox" id="showNet" checked></div>
+          <div class="switch-row"><span>Mostrar botões de adicionar</span><input type="checkbox" id="showQuick" checked></div>
+          <div class="switch-row"><span>Mostrar movimentações recentes</span><input type="checkbox" id="showRecent" checked></div>
+          <div class="settings-note">As escolhas ficam salvas neste aparelho e também são incluídas no backup.</div>
+        </div>
         <div class="settings-card"><strong>Backup dos seus dados</strong><p>Baixe um arquivo com suas contas e pagamentos. Guarde-o em um local seguro.</p><div class="settings-actions"><button class="primary-btn" id="exportBtn">⇩ Fazer backup</button><button class="secondary-btn" id="importBtn">Restaurar backup</button><input type="file" id="importFile" accept="application/json,.json" class="hidden"></div></div>
         <div class="settings-card"><strong>Instalar no celular</strong><p>Adicione o Contas em Dia à tela inicial para abrir como um aplicativo. A instalação depende de abrir este app por um endereço seguro (HTTPS).</p><div class="settings-actions"><button class="secondary-btn" id="installFromSettings">Instalar aplicativo</button></div><div class="install-hint" id="installHint">No iPhone: abra no Safari, toque em Compartilhar e escolha “Adicionar à Tela de Início”. No Android: abra no Chrome e use “Instalar app” ou “Adicionar à tela inicial”.</div></div>
         <div class="settings-card"><strong>Privacidade</strong><p>Este app não pede login e não conecta a bancos. As informações são armazenadas localmente neste navegador. Elas não são sincronizadas automaticamente entre aparelhos.</p></div>
         <div class="settings-card"><strong>Apagar os dados</strong><p>Apaga todos os lançamentos e pagamentos salvos neste aparelho. Faça um backup antes.</p><div class="settings-actions"><button class="danger-btn" id="clearBtn">Apagar todos os dados</button></div></div>
       </div>
-      <div class="app-footer">Contas em Dia • versão 3.8</div>
+      <div class="app-footer">Contas em Dia • versão 4.0</div>
     </section>
   </main>
   <nav class="bottom-nav" aria-label="Navegação principal">
@@ -241,7 +284,7 @@
 
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const parseMoney=s=>{let v=String(s||'').trim().replace(/\s/g,'').replace(/R\$/i,'');if(v.includes(','))v=v.replace(/\./g,'').replace(',','.');const n=Number(v);return Number.isFinite(n)?Math.round(n*100)/100:NaN};
-  const defaultState=()=>({entries:[]});
+  const defaultState=()=>({entries:[],preferences:{layout:'balanced',name:'',greetingMode:'name',showReceive:true,showPay:true,showNet:true,showQuick:true,showRecent:true}});
   let state=loadState(),currentFilter='all',pendingDirection='in',deferredInstall=null,toastTimer,selectedMonth=today().slice(0,7);
   function loadState(){
     try{
@@ -254,7 +297,7 @@
         delete copy.personId;delete copy.dueDate;delete copy.notes;
         return copy;
       });
-      const migrated={entries};
+      const defaults=defaultState().preferences;const migrated={entries,preferences:{...defaults,...(obj.preferences||{})}};
       if(Array.isArray(obj.people)||entries.some(e=>e.personId!==undefined))localStorage.setItem(STORAGE_KEY,JSON.stringify(migrated));
       return migrated;
     }catch(e){return defaultState()}
@@ -274,8 +317,22 @@
   function renderMonthStrip(stripId,captionId){const strip=$(stripId);if(!strip)return;const months=[];for(let i=-4;i<=4;i++)months.push(shiftMonth(selectedMonth,i));strip.innerHTML=months.map(m=>`<button class="month-chip ${m===selectedMonth?'active':''}" data-month="${m}">${esc(monthLabel(m,true))}</button>`).join('');strip.querySelectorAll('[data-month]').forEach(b=>b.addEventListener('click',()=>{selectedMonth=b.dataset.month;render()}));if($(captionId))$(captionId).textContent=`Exibindo somente ${monthLabel(selectedMonth)}.`;const active=strip.querySelector('.month-chip.active');if(active)active.scrollIntoView({block:'nearest',inline:'center'});}
   function renderMonthPicker(){renderMonthStrip('monthStrip','monthCaption');}
   function render(){renderDashboard();renderEntries();renderFuture()}
-  function renderDashboard(){ensureRecurringThroughMonth(selectedMonth);renderMonthPicker();const monthEntries=state.entries.filter(e=>(e.date||'').slice(0,7)===selectedMonth);const open=monthEntries.filter(e=>!isPaid(e));const incoming=open.filter(e=>e.direction==='in'),outgoing=open.filter(e=>e.direction==='out');const inc=incoming.reduce((s,e)=>s+remaining(e),0),out=outgoing.reduce((s,e)=>s+remaining(e),0);$('totalReceive').textContent=money(inc);$('totalPay').textContent=money(out);$('netBalance').textContent=money(inc-out);$('receiveCount').textContent=`${incoming.length} ${incoming.length===1?'conta':'contas'} em aberto`;$('payCount').textContent=`${outgoing.length} ${outgoing.length===1?'conta':'contas'} em aberto`;
-    const now=new Date();$('todayLabel').textContent=now.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}).toUpperCase();$('greeting').textContent=now.getHours()<12?'Bom dia!':now.getHours()<18?'Boa tarde!':'Boa noite!';
+  function applyPreferences(){
+    const d=defaultState().preferences;state.preferences={...d,...(state.preferences||{})};const pref=state.preferences;
+    const dashboard=$('dashboardScreen');dashboard.classList.remove('dashboard-layout-minimal','dashboard-layout-balanced','dashboard-layout-detailed');dashboard.classList.add(`dashboard-layout-${pref.layout}`);
+    $('summaryReceive').classList.toggle('dashboard-hidden',!pref.showReceive);$('summaryPay').classList.toggle('dashboard-hidden',!pref.showPay);$('summaryNet').classList.toggle('dashboard-hidden',!pref.showNet);
+    $('quickSection').classList.toggle('dashboard-hidden',!pref.showQuick);$('recentSection').classList.toggle('dashboard-hidden',!pref.showRecent);
+    const name=(pref.name||'').trim();const mode=pref.greetingMode||'name';
+    $('welcomeBlock').classList.toggle('dashboard-hidden',mode==='hidden'&&!name);
+    $('todayLabel').classList.toggle('dashboard-hidden',mode!=='auto');
+    $('greeting').textContent=mode==='auto'?`${new Date().getHours()<12?'Bom dia':new Date().getHours()<18?'Boa tarde':'Boa noite'}${name?', '+name:''}!`:name?`Olá, ${name}!`:'Seu controle financeiro';
+    $('welcomeSubtitle').classList.toggle('dashboard-hidden',mode==='hidden');
+    $('welcomeSubtitle').textContent='Veja quem deve a você e o que você deve.';
+  }
+  function syncPreferenceControls(){const p={...defaultState().preferences,...(state.preferences||{})};document.querySelectorAll('[data-layout-choice]').forEach(b=>b.classList.toggle('active',b.dataset.layoutChoice===p.layout));$('profileName').value=p.name||'';$('greetingMode').value=p.greetingMode||'name';['showReceive','showPay','showNet','showQuick','showRecent'].forEach(id=>$(id).checked=!!p[id]);}
+  function savePreferences(){const p=state.preferences||{};p.layout=document.querySelector('[data-layout-choice].active')?.dataset.layoutChoice||p.layout||'balanced';p.name=$('profileName').value.trim();p.greetingMode=$('greetingMode').value;['showReceive','showPay','showNet','showQuick','showRecent'].forEach(id=>p[id]=$(id).checked);state.preferences=p;save();renderDashboard();}
+  function renderDashboard(){ensureRecurringThroughMonth(selectedMonth);renderMonthPicker();applyPreferences();const monthEntries=state.entries.filter(e=>(e.date||'').slice(0,7)===selectedMonth);const open=monthEntries.filter(e=>!isPaid(e));const incoming=open.filter(e=>e.direction==='in'),outgoing=open.filter(e=>e.direction==='out');const inc=incoming.reduce((s,e)=>s+remaining(e),0),out=outgoing.reduce((s,e)=>s+remaining(e),0);$('totalReceive').textContent=money(inc);$('totalPay').textContent=money(out);$('netBalance').textContent=money(inc-out);$('receiveCount').textContent=`${incoming.length} ${incoming.length===1?'conta':'contas'} em aberto`;$('payCount').textContent=`${outgoing.length} ${outgoing.length===1?'conta':'contas'} em aberto`;
+    const now=new Date();$('todayLabel').textContent=now.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}).toUpperCase();
     const recent=[...monthEntries].sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,5);$('recentList').innerHTML=recent.length?recent.map(entryHtml).join(''):emptyHtml(`Nenhum lançamento em ${monthLabel(selectedMonth)}`,'Escolha outro mês na barra acima ou adicione um lançamento para este período.','＋ Adicionar lançamento','data-empty-add');$('recentList').querySelectorAll('[data-entry]').forEach(el=>el.addEventListener('click',()=>openDetail(el.dataset.entry)));$('recentList').querySelectorAll('[data-empty-add]').forEach(el=>el.addEventListener('click',openNewEntry));
   }
   function renderFuture(){ensureRecurringThroughMonth(selectedMonth);renderMonthStrip('invoiceMonthStrip','invoiceMonthCaption');const invoices=state.entries.filter(e=>(e.date||'').slice(0,7)===selectedMonth&&e.seriesId);invoices.sort((a,b)=>(a.date||'').localeCompare(b.date||''));$('futureList').innerHTML=invoices.length?invoices.map(entryHtml).join(''):`<div class="empty"><div class="empty-icon">▣</div><strong>Nenhuma fatura em ${esc(monthLabel(selectedMonth))}</strong><p>As cobranças recorrentes e parcelas com vencimento neste mês aparecerão aqui.</p></div>`;$('futureList').querySelectorAll('[data-entry]').forEach(el=>el.addEventListener('click',()=>openDetail(el.dataset.entry)));}
@@ -342,13 +399,17 @@
   document.querySelectorAll('.nav-btn').forEach(b=>b.addEventListener('click',()=>switchScreen(b.dataset.screen)));
   $('quickReceive').addEventListener('click',()=>openNewEntry('in'));$('quickPay').addEventListener('click',()=>openNewEntry('out'));$('newEntryBtn').addEventListener('click',()=>openNewEntry('in'));$('fab').addEventListener('click',()=>openNewEntry('in'));$('seeAll').addEventListener('click',()=>switchScreen('entriesScreen'));$('entrySearch').addEventListener('input',renderEntries);
   $('entryFilters').querySelectorAll('[data-filter]').forEach(b=>b.addEventListener('click',()=>{currentFilter=b.dataset.filter;$('entryFilters').querySelectorAll('.filter').forEach(x=>x.classList.toggle('active',x===b));renderEntries()}));
-  function downloadBackup(){const payload={app:'ContasEmDia',version:2,exportedAt:new Date().toISOString(),entries:state.entries};const json=JSON.stringify(payload,null,2);if(window.AndroidBridge&&window.AndroidBridge.saveBackup){const encoded=btoa(unescape(encodeURIComponent(json)));window.AndroidBridge.saveBackup(encoded,`contas-em-dia-backup-${today()}.json`);return;}const blob=new Blob([json],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`contas-em-dia-backup-${today()}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);notify('Backup baixado. Escolha Downloads ou Documentos se o navegador perguntar.')}
-  $('exportBtn').addEventListener('click',downloadBackup);$('importBtn').addEventListener('click',()=>$('importFile').click());$('importFile').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const obj=JSON.parse(await file.text());if(!obj||obj.app!=='ContasEmDia'||!Array.isArray(obj.entries))throw new Error('Arquivo incompatível');if(!confirm('Restaurar este backup? Os dados atuais deste navegador serão substituídos.'))return;const oldPeople=Array.isArray(obj.people)?obj.people:[];const entries=obj.entries.map(e=>{const item={...e,personName:e.personName||oldPeople.find(p=>p.id===e.personId)?.name||'Pessoa',description:e.description||''};delete item.personId;delete item.dueDate;delete item.notes;return item});state={entries};generateRecurring();save();render();notify('Backup restaurado!')}catch(err){notify('Não foi possível ler esse backup.')}finally{e.target.value=''}});
-  $('settingsBtn').addEventListener('click',()=>{switchScreen('settingsScreen');$('installHint').classList.add('show')});$('clearBtn').addEventListener('click',()=>{if(confirm('Tem certeza? Todas as contas e pagamentos deste aparelho serão apagados.')){state=defaultState();save();render();switchScreen('dashboardScreen');notify('Dados apagados.')}});
+  function downloadBackup(){const payload={app:'ContasEmDia',version:2,exportedAt:new Date().toISOString(),entries:state.entries,preferences:state.preferences};const json=JSON.stringify(payload,null,2);if(window.AndroidBridge&&window.AndroidBridge.saveBackup){const encoded=btoa(unescape(encodeURIComponent(json)));window.AndroidBridge.saveBackup(encoded,`contas-em-dia-backup-${today()}.json`);return;}const blob=new Blob([json],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`contas-em-dia-backup-${today()}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);notify('Backup baixado. Escolha Downloads ou Documentos se o navegador perguntar.')}
+  $('exportBtn').addEventListener('click',downloadBackup);$('importBtn').addEventListener('click',()=>$('importFile').click());$('importFile').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const obj=JSON.parse(await file.text());if(!obj||obj.app!=='ContasEmDia'||!Array.isArray(obj.entries))throw new Error('Arquivo incompatível');if(!confirm('Restaurar este backup? Os dados atuais deste navegador serão substituídos.'))return;const oldPeople=Array.isArray(obj.people)?obj.people:[];const entries=obj.entries.map(e=>{const item={...e,personName:e.personName||oldPeople.find(p=>p.id===e.personId)?.name||'Pessoa',description:e.description||''};delete item.personId;delete item.dueDate;delete item.notes;return item});state={entries,preferences:{...defaultState().preferences,...(obj.preferences||{})}};generateRecurring();save();syncPreferenceControls();render();notify('Backup restaurado!')}catch(err){notify('Não foi possível ler esse backup.')}finally{e.target.value=''}});
+  document.querySelectorAll('[data-layout-choice]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-layout-choice]').forEach(x=>x.classList.toggle('active',x===b));savePreferences()}));
+  ['profileName','greetingMode','showReceive','showPay','showNet','showQuick','showRecent'].forEach(id=>$(id).addEventListener('change',savePreferences));
+  $('settingsBtn').addEventListener('click',()=>{syncPreferenceControls();switchScreen('settingsScreen');$('installHint').classList.add('show')});$('clearBtn').addEventListener('click',()=>{if(confirm('Tem certeza? Todas as contas e pagamentos deste aparelho serão apagados.')){state=defaultState();save();render();switchScreen('dashboardScreen');notify('Dados apagados.')}});
   function installApp(){if(deferredInstall){deferredInstall.prompt();deferredInstall.userChoice.then(()=>{deferredInstall=null}).catch(()=>{deferredInstall=null})}else{$('installHint').classList.add('show');switchScreen('settingsScreen')}}
   $('installBtn').addEventListener('click',installApp);$('installFromSettings').addEventListener('click',installApp);window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;$('installBtn').style.display='grid'});window.addEventListener('appinstalled',()=>{notify('Aplicativo instalado!');deferredInstall=null});
   $('detailContent').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('[data-entry]'))e.target.click()});
+  state.preferences={...defaultState().preferences,...(state.preferences||{})};
   generateRecurring();
+  syncPreferenceControls();
   render();
   if('serviceWorker'in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 })();
