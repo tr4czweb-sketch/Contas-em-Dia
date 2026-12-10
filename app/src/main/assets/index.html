@@ -126,11 +126,11 @@
   @media(min-width:700px){.content{max-width:760px}.topbar{padding-left:max(24px,calc((100vw - 760px)/2));padding-right:max(24px,calc((100vw - 760px)/2))}}
   <style id="v52-refinements">
     #entriesScreen{display:none!important}#futureScreen{display:none!important}#futureScreen.active{display:block!important}
-    .topline{display:flex;align-items:center;justify-content:space-between;gap:9px}.home-top-btn{flex:none}.brand{margin-right:auto;min-width:0}.top-actions{display:flex;gap:8px}.top-search{flex:0 1 126px;width:126px;min-width:78px;position:relative}.top-search input{width:100%;height:39px;border:1px solid #333;border-radius:12px;background:#111;color:#fff;padding:8px 8px 8px 29px;font-size:12px;outline:none}.top-search input::placeholder{color:#999}.top-search:before{content:"⌕";position:absolute;left:9px;top:6px;color:#999;font-size:19px;pointer-events:none}.top-search input:focus{border-color:#777}.topbar .search:before{top:6px}
+    .topline{display:flex;align-items:center;justify-content:space-between;gap:9px}.brand{margin-right:auto;min-width:0}.top-actions{display:flex;align-items:center;gap:7px;flex:none}.home-top-btn{flex:none}.top-search-wrap{display:flex;align-items:center;gap:6px;flex:none}.top-search-input{display:none;width:0;height:39px;border:1px solid #333;border-radius:12px;background:#111;color:#fff;padding:8px 10px;font-size:12px;outline:none}.top-search-input::placeholder{color:#999}.top-search-wrap.open .top-search-input{display:block;width:clamp(108px,32vw,165px)}.top-search-input:focus{border-color:#777}.search-close{display:none!important}.top-search-wrap.open .search-close{display:grid!important}.top-search-wrap.open #searchToggle{display:none}.topbar .search:before{top:6px}
     .series-progress{height:5px;background:#333;border-radius:9px;overflow:hidden;margin:7px 0 4px;max-width:180px}.series-progress span{display:block;height:100%;background:#eee;border-radius:9px}
     .grouped-series{cursor:pointer}.grouped-series:active{background:#171717}
     #homeFutureList .entry-row:nth-child(n+4){display:none}
-    @media(max-width:390px){.brand h1{font-size:16px}.brand small{font-size:10px}.top-search{flex-basis:100px;width:100px;min-width:70px}.topline{gap:7px}.home-top-btn,.top-actions .icon-btn{width:36px;height:36px}}
+    @media(max-width:390px){.brand h1{font-size:16px}.brand small{font-size:10px}.topline{gap:7px}.home-top-btn,.top-actions .icon-btn{width:36px;height:36px}.top-actions{gap:5px}}
   </style>
 </head>
 <body>
@@ -138,7 +138,7 @@
   <header class="topbar">
     <div class="topline">
       <div class="brand"><div class="brandmark"><img src="icon-192.png" alt=""></div><div><h1>Contas em Dia</h1><small>Seu controle pessoal</small></div></div>
-      <div class="top-search search"><input id="entrySearch" type="search" placeholder="Buscar" aria-label="Buscar dívidas"></div><button class="icon-btn home-top-btn" id="homeBtn" title="Início" aria-label="Início">⌂</button><div class="top-actions"><button class="icon-btn" id="settingsBtn" title="Configurações e backup" aria-label="Configurações e backup">⚙</button></div>
+      <div class="top-actions"><button class="icon-btn home-top-btn" id="homeBtn" title="Início" aria-label="Início">⌂</button><div class="top-search-wrap"><button class="icon-btn" id="searchToggle" type="button" title="Pesquisar dívidas" aria-label="Pesquisar dívidas" aria-expanded="false">⌕</button><input class="top-search-input" id="entrySearch" type="search" placeholder="Buscar dívidas" aria-label="Buscar dívidas"><button class="icon-btn search-close" id="searchClose" type="button" title="Fechar pesquisa" aria-label="Fechar pesquisa">×</button></div><button class="icon-btn" id="settingsBtn" title="Configurações e backup" aria-label="Configurações e backup">⚙</button></div>
     </div>
     <div class="welcome" id="welcomeBlock"><div class="eyebrow" id="todayLabel">SEU RESUMO</div><h2 id="greeting">Vamos deixar tudo em dia.</h2><p id="welcomeSubtitle">Veja quem deve a você e o que você deve.</p></div>
   </header>
@@ -164,6 +164,7 @@
       <div class="filters" id="entryFilters"><button class="filter active" data-filter="all">Todos</button><button class="filter" data-filter="in">Me devem</button><button class="filter" data-filter="out">Eu devo</button><button class="filter" data-filter="open">Em aberto</button><button class="filter" data-filter="paid">Pagas</button></div>
       <div class="panel" id="entriesList"></div>
       <div class="section-head"><h3 id="openFutureHeading" role="button" tabindex="0">Próximas parcelas</h3><button class="text-button" id="openFuturePage">Ver todas ›</button></div><div class="panel" id="homeFutureList"></div>
+      <section id="recentSection"><div class="section-head"><h3>Movimentações recentes</h3></div><div class="panel" id="recentList"></div></section>
       <div class="app-footer">Seus lançamentos ficam salvos neste aparelho.</div>
     </section>
     <section class="screen" id="entriesScreen" aria-hidden="true">
@@ -183,11 +184,12 @@
         <div class="settings-card"><strong>Identificação</strong><p>O visual e a organização do aplicativo ficam fixos no layout que você aprovou.</p>
           <div class="field"><label for="profileName">Seu nome (opcional)</label><input class="settings-input" id="profileName" maxlength="35" placeholder="Ex.: Fraga"></div>
         </div>
+        <div class="settings-card"><strong>Movimentações recentes</strong><p>Escolha se a lista de movimentações recentes aparece na tela inicial.</p><label class="switch-row" for="showRecent"><span>Mostrar movimentações recentes</span><input type="checkbox" id="showRecent" checked></label></div>
         <div class="settings-card"><strong>Backup dos seus dados</strong><p>Baixe um arquivo com suas contas e pagamentos. Guarde-o em um local seguro.</p><div class="settings-actions"><button class="primary-btn" id="exportBtn">⇩ Fazer backup</button><button class="secondary-btn" id="importBtn">Restaurar backup</button><input type="file" id="importFile" accept="application/json,.json" class="hidden"></div></div>
         <div class="settings-card"><strong>Privacidade</strong><p>Este app não pede login e não conecta a bancos. As informações são armazenadas localmente neste navegador. Elas não são sincronizadas automaticamente entre aparelhos.</p></div>
         <div class="settings-card"><strong>Apagar os dados</strong><p>Apaga todos os lançamentos e pagamentos salvos neste aparelho. Faça um backup antes.</p><div class="settings-actions"><button class="danger-btn" id="clearBtn">Apagar todos os dados</button></div></div>
       </div>
-      <div class="app-footer">Contas em Dia • versão 5.3</div>
+      <div class="app-footer">Contas em Dia • versão 5.6</div>
     </section>
   </main>
   <nav class="bottom-actions" aria-label="Adicionar lançamento"><button id="quickReceive" class="bottom-action">＋ <span>Me devem</span></button><button id="quickPay" class="bottom-action">− <span>Eu devo</span></button></nav><button class="fab hidden" id="fab" aria-label="Adicionar lançamento">＋</button>
@@ -282,7 +284,7 @@
 
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const parseMoney=s=>{let v=String(s||'').trim().replace(/\s/g,'').replace(/R\$/i,'');if(v.includes(','))v=v.replace(/\./g,'').replace(',','.');const n=Number(v);return Number.isFinite(n)?Math.round(n*100)/100:NaN};
-  const defaultState=()=>({entries:[],preferences:{layout:'balanced',name:'',greetingMode:'name',showReceive:true,showPay:true,showNet:true,showQuick:true,sortOrder:'custom',futureSection:true}});
+  const defaultState=()=>({entries:[],preferences:{layout:'balanced',name:'',greetingMode:'name',showReceive:true,showPay:true,showNet:true,showQuick:true,sortOrder:'custom',futureSection:true,showRecent:true}});
   let state=loadState(),currentFilter='all',pendingDirection='in',toastTimer,selectedMonth=today().slice(0,7);
   function loadState(){
     try{
@@ -314,7 +316,7 @@
   function monthLabel(key,short=false){return monthDate(key).toLocaleDateString('pt-BR',{month:short?'short':'long',year:'numeric'}).replace(' de ',' ').replace('.', '')}
   function renderMonthStrip(stripId,captionId){const strip=$(stripId);if(!strip)return;const months=[];for(let i=-4;i<=4;i++)months.push(shiftMonth(selectedMonth,i));strip.innerHTML=months.map(m=>`<button class="month-chip ${m===selectedMonth?'active':''}" data-month="${m}">${esc(monthLabel(m,true))}</button>`).join('');strip.querySelectorAll('[data-month]').forEach(b=>b.addEventListener('click',()=>{selectedMonth=b.dataset.month;render()}));if($(captionId))$(captionId).textContent=`Exibindo somente ${monthLabel(selectedMonth)}.`;const active=strip.querySelector('.month-chip.active');if(active)active.scrollIntoView({block:'nearest',inline:'center'});}
   function renderMonthPicker(){renderMonthStrip('monthStrip','monthCaption');}
-  function render(){renderDashboard();renderEntries();renderFuture()}
+  function render(){renderDashboard();renderEntries();renderFuture();renderRecent()}
   function applyPreferences(){
     const d=defaultState().preferences;state.preferences={...d,...(state.preferences||{})};const pref=state.preferences;
     const dashboard=$('dashboardScreen');dashboard.classList.remove('dashboard-layout-minimal','dashboard-layout-balanced','dashboard-layout-detailed');dashboard.classList.add('dashboard-layout-balanced');
@@ -325,11 +327,27 @@
     $('greeting').textContent=name?`Olá, ${name}!`:'Seu controle financeiro';
     $('welcomeSubtitle').classList.remove('dashboard-hidden');
     $('welcomeSubtitle').textContent='Veja quem deve a você e o que você deve.';
+    $('recentSection')?.classList.toggle('dashboard-hidden',pref.showRecent===false);
   }
-  function syncPreferenceControls(){const p={...defaultState().preferences,...(state.preferences||{})};$('profileName').value=p.name||'';}
-  function savePreferences(){const p=state.preferences||{};p.layout='balanced';p.showReceive=true;p.showPay=true;p.showNet=true;p.sortOrder='custom';p.name=$('profileName').value.trim();p.greetingMode='name';state.preferences=p;save();renderDashboard();}
+  function syncPreferenceControls(){const p={...defaultState().preferences,...(state.preferences||{})};$('profileName').value=p.name||'';$('showRecent').checked=p.showRecent!==false;}
+  function savePreferences(){const p=state.preferences||{};p.layout='balanced';p.showReceive=true;p.showPay=true;p.showNet=true;p.sortOrder='custom';p.name=$('profileName').value.trim();p.greetingMode='name';p.showRecent=$('showRecent').checked;state.preferences=p;save();renderDashboard();renderRecent();}
   function renderDashboard(){ensureRecurringThroughMonth(selectedMonth);renderMonthPicker();applyPreferences();const monthEntries=state.entries.filter(e=>(e.date||'').slice(0,7)===selectedMonth);const open=monthEntries.filter(e=>!isPaid(e));const incoming=open.filter(e=>e.direction==='in'),outgoing=open.filter(e=>e.direction==='out');const inc=incoming.reduce((s,e)=>s+remaining(e),0),out=outgoing.reduce((s,e)=>s+remaining(e),0);$('totalReceive').textContent=money(inc);$('totalPay').textContent=money(out);$('netBalance').textContent=money(inc-out);$('receiveCount').textContent=`${incoming.length} ${incoming.length===1?'conta':'contas'} em aberto`;$('payCount').textContent=`${outgoing.length} ${outgoing.length===1?'conta':'contas'} em aberto`;
     const now=new Date();$('todayLabel').textContent=now.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}).toUpperCase();
+  }
+  function renderRecent(){
+    const section=$('recentSection'),list=$('recentList');if(!section||!list)return;
+    const pref={...defaultState().preferences,...(state.preferences||{})};
+    section.classList.toggle('dashboard-hidden',pref.showRecent===false);
+    if(pref.showRecent===false)return;
+    const activity=[];
+    state.entries.forEach(e=>{
+      if(e.date)activity.push({id:e.id,date:e.date,label:e.description||'Lançamento',person:personName(e),amount:Number(e.amount)||0,direction:e.direction,type:'Lançamento'});
+      (e.payments||[]).forEach(payment=>activity.push({id:e.id,date:payment.date||e.date,label:e.description||'Pagamento',person:personName(e),amount:Number(payment.amount)||0,direction:e.direction,type:'Pagamento'}));
+    });
+    activity.sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+    const recent=activity.slice(0,5);
+    list.innerHTML=recent.length?recent.map(a=>`<div class="entry-row" data-recent-entry="${esc(a.id)}"><div class="avatar">${a.type==='Pagamento'?'✓':'•'}</div><div class="entry-main"><strong>${esc(a.person)}</strong><small>${esc(a.label)} · ${esc(a.type)} · ${dateFmt(a.date)}</small></div><div class="entry-side"><strong>${a.direction==='in'?'+':'−'} ${money(a.amount)}</strong></div></div>`).join(''):`<div class="empty"><strong>Nenhuma movimentação recente</strong><p>Seus novos lançamentos e pagamentos aparecerão aqui.</p></div>`;
+    list.querySelectorAll('[data-recent-entry]').forEach(el=>el.addEventListener('click',()=>openDetail(el.dataset.recentEntry)));
   }
   function finiteSeriesGroups(){
     const roots=state.entries.filter(e=>!e.occurrenceDate&&e.seriesId&&!!e.endDate&&['weekly','monthly','yearly'].includes(e.recurring));
@@ -443,7 +461,7 @@
   $('paymentForm').addEventListener('submit',e=>{e.preventDefault();const id=$('paymentEntryId').value,item=state.entries.find(x=>x.id===id),amount=parseMoney($('paymentAmount').value);if(!item)return;if(!Number.isFinite(amount)||amount<=0){notify('Informe um valor válido.');return}if(amount>remaining(item)+0.001){notify('O pagamento não pode ser maior que o valor que falta.');return}item.payments=item.payments||[];item.payments.push({id:uid(),amount,date:$('paymentDate').value||today(),note:$('paymentNote').value.trim()});save();closeModal('paymentModal');render();openDetail(id);notify(isPaid(item)?'Conta quitada!':'Pagamento registrado!')});
   ['monthPrev','entryMonthPrev','invoiceMonthPrev'].forEach(id=>{const el=$(id);if(el)el.addEventListener('click',()=>{selectedMonth=shiftMonth(selectedMonth,-1);render()})});['monthNext','entryMonthNext','invoiceMonthNext'].forEach(id=>{const el=$(id);if(el)el.addEventListener('click',()=>{selectedMonth=shiftMonth(selectedMonth,1);render()})});
   document.querySelectorAll('.nav-btn').forEach(b=>b.addEventListener('click',()=>switchScreen(b.dataset.screen)));
-  $('quickReceive').addEventListener('click',()=>openNewEntry('in'));$('quickPay').addEventListener('click',()=>openNewEntry('out'));$('newEntryBtn').addEventListener('click',()=>openNewEntry('in'));$('fab').addEventListener('click',()=>openNewEntry('in'));$('seeAll')?.addEventListener('click',()=>switchScreen('entriesScreen'));$('entrySearch').addEventListener('input',renderEntries);
+  $('quickReceive').addEventListener('click',()=>openNewEntry('in'));$('quickPay').addEventListener('click',()=>openNewEntry('out'));$('newEntryBtn').addEventListener('click',()=>openNewEntry('in'));$('fab').addEventListener('click',()=>openNewEntry('in'));$('seeAll')?.addEventListener('click',()=>switchScreen('entriesScreen'));$('entrySearch').addEventListener('input',renderEntries);$('searchToggle').addEventListener('click',()=>{const wrap=$('searchToggle').parentElement;wrap.classList.add('open');$('searchToggle').setAttribute('aria-expanded','true');$('entrySearch').focus()});function closeTopSearch(clear=true){const wrap=$('searchToggle').parentElement;wrap.classList.remove('open');$('searchToggle').setAttribute('aria-expanded','false');if(clear&&$('entrySearch').value){$('entrySearch').value='';renderEntries()}}$('searchClose').addEventListener('click',()=>closeTopSearch(true));$('entrySearch').addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();closeTopSearch(true)}});
   $('entryFilters').querySelectorAll('[data-filter]').forEach(b=>b.addEventListener('click',()=>{currentFilter=b.dataset.filter;$('entryFilters').querySelectorAll('.filter').forEach(x=>x.classList.toggle('active',x===b));renderEntries()}));
   function downloadBackup(){const payload={app:'ContasEmDia',version:2,exportedAt:new Date().toISOString(),entries:state.entries,preferences:state.preferences};const json=JSON.stringify(payload,null,2);if(window.AndroidBridge&&window.AndroidBridge.saveBackup){const encoded=btoa(unescape(encodeURIComponent(json)));window.AndroidBridge.saveBackup(encoded,`contas-em-dia-backup-${today()}.json`);return;}const blob=new Blob([json],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`contas-em-dia-backup-${today()}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);notify('Backup baixado. Escolha Downloads ou Documentos se o navegador perguntar.')}
   $('exportBtn').addEventListener('click',downloadBackup);
@@ -461,7 +479,7 @@
     }catch(err){notify(err instanceof SyntaxError?'O arquivo não parece ser um backup JSON válido.':(err.message||'Não foi possível restaurar o backup.'));}
     finally{e.target.value=''}
   });
-  $('profileName').addEventListener('change',savePreferences);
+  $('profileName').addEventListener('change',savePreferences);$('showRecent').addEventListener('change',savePreferences);
   $('settingsBtn').addEventListener('click',()=>{syncPreferenceControls();switchScreen('settingsScreen')});$('homeBtn').addEventListener('click',()=>{switchScreen('dashboardScreen')});$('openFuturePage').addEventListener('click',()=>switchScreen('futureScreen'));$('openFutureHeading').addEventListener('click',()=>switchScreen('futureScreen'));$('openFutureHeading').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();switchScreen('futureScreen')}});$('clearBtn').addEventListener('click',()=>{if(confirm('Tem certeza? Todas as contas e pagamentos deste aparelho serão apagados.')){state=defaultState();save();render();switchScreen('dashboardScreen');notify('Dados apagados.')}});
   $('detailContent').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('[data-entry]'))e.target.click()});
   state.preferences={...defaultState().preferences,...(state.preferences||{})};
